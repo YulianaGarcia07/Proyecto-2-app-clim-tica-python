@@ -12,7 +12,7 @@ Aplicación de terminal (MVP) desarrollada para el **Departamento de Resiliencia
 |:-:|---|---|
 | 1 | **Registro guiado y validado** | Captura de fecha (`AAAA-MM-DD`), zona geográfica, temperatura (°C), humedad (%), viento (km/h) y lluvia (mm) con control de tipos, rangos lógicos y reintentos automáticos ante entradas erróneas. |
 | 2 | **Prevención de duplicados** | Detecta si ya existe una medición para la misma fecha y zona, solicitando confirmación explícita antes de sobrescribir. |
-| 3 | **Persistencia segura en JSON** | Lee el histórico inicial (`data/clima_historico.json`) y añade nuevos registros sin borrar los anteriores. |
+| 3 | **Persistencia segura en JSON** | Lee el histórico inicial (`data/processed/datos.json`) y añade nuevos registros sin borrar los anteriores. |
 | 4 | **Alertas tempranas** | Evalúa automáticamente umbrales de riesgo (amarillo y rojo) por calor, viento y lluvia. |
 | 5 | **Consulta y estadísticas por zona** | Filtra registros por distrito o zona y calcula métricas básicas (temperatura media/máxima, humedad media, viento máximo y lluvia acumulada). |
 | 6 | **Trazabilidad mediante logs** | Registra las operaciones y alertas activadas en `logs/climegreen.log`. |
@@ -411,3 +411,11 @@ uv run pytest tests/test_storage.py -v
 
 Las pruebas utilizan archivos temporales para evitar
 modificar el histórico meteorológico.
+
+### Preparar el dataset inicial (`datos.json`)
+
+Antes de ejecutar la aplicación con los datos de prueba, ejecuta:
+
+```bash
+python scripts/convert_dataset.py
+```
