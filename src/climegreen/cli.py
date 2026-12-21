@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from .alerts import evaluate_record, format_alert_block
@@ -17,67 +18,86 @@ from .validations import (
 )
 
 
-def request_text(prompt: str) -> str:
-    """Request a non-empty text value."""
+def request_field(
+    prompt: str,
+    error_message: str,
+    validator: Callable[[Any], bool],
+    parser: Callable[[str], Any] = str.strip,
+) -> Any:
+    """Ask for one field until it is valid and return the parsed value."""
     while True:
-        value = input(prompt).strip()
-        if value:
-            return value
-        print("Error: este campo no puede estar vacío.")
-
-
-def request_number(prompt: str) -> float:
-    """Request a decimal number, accepting comma or dot as separator."""
-    while True:
-        value = input(prompt).strip().replace(",", ".")
+        raw = input(prompt).strip()
         try:
-            return float(value)
+            value = parser(raw)
         except ValueError:
-            print("Error: introduce un valor numérico.")
+            value = None
+        if value is not None and validator(value):
+            return value
+        print(f"Error: {error_message}")
 
 
-def validate_record(record: dict[str, Any]) -> list[str]:
-    """Return validation errors for a climate record."""
-    errors: list[str] = []
-    if not validate_date(record["date"]):
-        errors.append("La fecha debe usar DD/MM/YYYY y no puede ser futura.")
-    if not validate_zone(record["zone"], VALID_ZONES):
-        errors.append(f"La zona debe ser una de estas: {', '.join(VALID_ZONES)}.")
-    if not validate_temperature(record["temperature"]):
-        errors.append("La temperatura debe estar entre -20 y 50 °C.")
-    if not validate_humidity(record["humidity"]):
-        errors.append("La humedad debe estar entre 0 y 100 %.")
-    if not validate_wind(record["wind"]):
-        errors.append("El viento debe estar entre 0 y 150 km/h.")
-    if not validate_rain(record["rain"]):
-        errors.append("La lluvia debe ser mayor o igual a 0 mm.")
-    return errors
+def parse_number(raw: str) -> float:
+    """Convert text to float, accepting comma or dot as decimal separator."""
+    return float(raw.replace(",", "."))
 
 
-def register_record() -> None:
-    """Collect, validate, and persist one climate record."""
+def register_record() -> bool:
+    """Collect, validate, and persist one climate record.
+
+    Each field is validated as soon as it is entered and only the invalid
+    field is requested again. Returns ``True`` only when the record has been
+    saved, so the success message never appears otherwise.
+    """
     record = {
-        "date": request_text("Fecha (DD/MM/YYYY): "),
-        "zone": request_text("Zona: "),
-        "temperature": request_number("Temperatura (°C): "),
-        "humidity": request_number("Humedad (%): "),
-        "wind": request_number("Viento (km/h): "),
-        "rain": request_number("Lluvia (mm): "),
+        "date": request_field(
+            "Fecha (DD/MM/YYYY): ",
+            "Fecha no válida. Usa el formato DD/MM/YYYY (ej. 05/03/2025) "
+            "y una fecha que no sea futura.",
+            validate_date,
+        ),
+        "zone": request_field(
+            "Zona: ",
+            f"Zona no válida. Elige una de estas: {', '.join(VALID_ZONES)}.",
+            lambda zone: validate_zone(zone, VALID_ZONES),
+        ),
+        "temperature": request_field(
+            "Temperatura (°C): ",
+            "Temperatura no válida. Introduce un número entre -20 y 50 °C.",
+            validate_temperature,
+            parse_number,
+        ),
+        "humidity": request_field(
+            "Humedad (%): ",
+            "Humedad no válida. Introduce un número entre 0 y 100 %.",
+            validate_humidity,
+            parse_number,
+        ),
+        "wind": request_field(
+            "Viento (km/h): ",
+            "Viento no válido. Introduce un número entre 0 y 150 km/h.",
+            validate_wind,
+            parse_number,
+        ),
+        "rain": request_field(
+            "Lluvia (mm): ",
+            "Lluvia no válida. Introduce un número mayor o igual a 0 mm.",
+            validate_rain,
+            parse_number,
+        ),
     }
-    errors = validate_record(record)
-    if errors:
-        print("\nRegistro no válido:")
-        for error in errors:
-            print(f"- {error}")
-        return
 
     data = load_data(JSON_PATH)
     if not add_record(data, record):
-        print("Ya existe un registro para esa fecha y zona.")
-        return
-    save_data(JSON_PATH, data)
+        print("Ya existe un registro para esa fecha y zona. No se ha guardado.")
+        return False
+    try:
+        save_data(JSON_PATH, data)
+    except (OSError, TypeError, ValueError) as error:
+        print(f"\nError: no se pudo guardar la medición ({error}).")
+        return False
     print("\nRegistro guardado correctamente.")
     print(format_alert_block(evaluate_record(record), zone=record["zone"]))
+    return True
 
 
 def show_records() -> None:
