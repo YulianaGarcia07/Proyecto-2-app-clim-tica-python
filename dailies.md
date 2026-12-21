@@ -88,25 +88,6 @@ La presentación final es el **21 de enero de 2027**. Ese día no se programan f
 
 <!-- Añadir cada daily nueva justo debajo de esta línea, copiando la plantilla. -->
 
-## Daily — 2026-12-21
-
-**Sprint:** Sprint 1
-**Anota:** Luisa
-**Tarjetas en curso hoy:** #7, #8, #9
-
-- **Oscar:** Seleción Openmeteo como API para trabajar datos en el proyecto.
-- **Luisa:** ayer: el Postman no funcionaba para probar la API Open-Meteo / hoy: por completar / bloqueo: ninguno
-- **William:** Prueba de APIS, aplicación de librería PANDAS para mejor visualización de los datos.
-- **Roberto:** Interfaz
-- **Karen:** Administra GitHub y actualiza dashboard. Prueba de APIs.
-
-**Parking lot:**
-- Ninguno
-
-**Acuerdos de hoy:**
-- Issue #29: repartición de las tareas del Sprint 1 correspondientes a mejorar el registro de mediciones en el menú CLI.
-
-
 ## Daily — 17-12-2026
 
 **Sprint:** Sprint 0
@@ -154,3 +135,21 @@ Crear tablero, campos, etiquetas y milestones #3
 
 **Acuerdos de hoy:**
 - Acuerdo breve, si lo hay
+
+## Daily — 2026-12-21
+
+**Sprint:** Sprint 1
+**Anota:** Luisa
+**Tarjetas en curso hoy:** #7, #8, #9
+
+- **Oscar:** Seleción Openmeteo como API para trabajar datos en el proyecto.
+- **Luisa:** ayer: el Postman no funcionaba para probar la API Open-Meteo / hoy: por completar / bloqueo: ninguno
+- **William:** Prueba de APIS, aplicación de librería PANDAS para mejor visualización de los datos.
+- **Roberto:** Interfaz
+- **Karen:** Administra GitHub y actualiza dashboard. Prueba de APIs.
+
+**Parking lot:**
+- Ninguno
+
+**Acuerdos de hoy:**
+- Issue #29: repartición de las tareas del Sprint 1 correspondientes a mejorar el registro de mediciones en el menú CLI.
