@@ -129,8 +129,8 @@ Crear tablero, campos, etiquetas y milestones #3
 
 
 
-**Parking lot:**
 
+**Parking lot:**
 - Tema para hablar después de la daily, si lo hay.
 
 **Acuerdos de hoy:**
