@@ -105,3 +105,52 @@ La presentación final es el **21 de enero de 2027**. Ese día no se programan f
 
 **Acuerdos de hoy:**
 - Issue #29: repartición de las tareas del Sprint 1 correspondientes a mejorar el registro de mediciones en el menú CLI.
+
+
+## Daily — 17-12-2026
+
+**Sprint:** Sprint 0
+**Anota:** Oscar
+**Tarjetas en curso hoy:** 
+Invitar colaboradoras y confirmar aceptación #1
+Crear tablero, campos, etiquetas y milestones #3
+
+-Ha trabajado todo el equipo en estas tarjetas durante toda la jornada.
+⦁	Arranque del Proyecto II
+⦁	Generamos las tarjetas del tablero en GitHub Projects con Muse
+⦁	Acordamos la organización del equipo (roles, rotación de parejas y GitFlow),
+⦁	Elegimos el Proyecto I base (`unternehmer-uhm/climegreen`),
+⦁	clonamos el nuevo repositorio en mi equipo y probé la aplicación y los tests
+⦁	Verificamos el funcionamiento de la app base / bloqueo: ninguno
+⦁	Participamos en la definición del flujo de trabajo
+⦁	Acordamos el reparto y reglas Scrum/GitFlow,
+
+**Parking lot:**
+- No hay
+
+**Acuerdos de hoy:**
+- Revisar las API y acordar que aplicacion que se usara para consulta externa.
+
+## Daily — 18-12-2026
+
+**Sprint:** Sprint 0
+**Anota:** Karen
+**Tarjetas en curso hoy:** #Probar AEMET y guardar respuesta de ejemplo sin clave #4
+Ha trabajado todo el equipo en esta tarjeta durante toda la jornada.
+
+Evidencias:
+![alt text]({5C8F7844-1CC5-40C0-9CAE-3D04161C439F}-1.png)
+![alt text]({0BFDE93F-82BC-4C1A-80D6-226B9EF06431}-1.png)
+
+**Tarjetas done:** 
+Invitar colaboradoras y confirmar aceptación #1
+Crear tablero, campos, etiquetas y milestones #3
+
+
+
+
+**Parking lot:**
+- Tema para hablar después de la daily, si lo hay.
+
+**Acuerdos de hoy:**
+- Acuerdo breve, si lo hay
