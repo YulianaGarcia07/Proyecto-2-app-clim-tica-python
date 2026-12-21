@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterable
 
 from .alerts import evaluate_record, format_alert_block
 from .config import JSON_PATH, VALID_ZONES
@@ -36,6 +36,30 @@ def request_number(prompt: str) -> float:
             print("Error: introduce un valor numérico.")
 
 
+def select_zone(zones: Iterable[str] = VALID_ZONES) -> str:
+    """Display available zones as a numbered list and return the chosen zone."""
+    zone_list = list(zones)
+    if not zone_list:
+        raise ValueError("No hay zonas configuradas disponibles.")
+
+    print("\nZonas disponibles:")
+    for index, zone_name in enumerate(zone_list, start=1):
+        print(f"{index}) {zone_name}")
+
+    while True:
+        raw_choice = input(f"Selecciona una zona (1-{len(zone_list)}): ").strip()
+        try:
+            choice = int(raw_choice)
+        except ValueError:
+            print("Error: introduce el número de la zona.")
+            continue
+
+        if 1 <= choice <= len(zone_list):
+            return zone_list[choice - 1]
+
+        print(f"Error: selecciona un número entre 1 y {len(zone_list)}.")
+
+
 def validate_record(record: dict[str, Any]) -> list[str]:
     """Return validation errors for a climate record."""
     errors: list[str] = []
@@ -55,29 +79,45 @@ def validate_record(record: dict[str, Any]) -> list[str]:
 
 
 def register_record() -> None:
-    """Collect, validate, and persist one climate record."""
-    record = {
-        "date": request_text("Fecha (DD/MM/YYYY): "),
-        "zone": request_text("Zona: "),
-        "temperature": request_number("Temperatura (°C): "),
-        "humidity": request_number("Humedad (%): "),
-        "wind": request_number("Viento (km/h): "),
-        "rain": request_number("Lluvia (mm): "),
-    }
-    errors = validate_record(record)
-    if errors:
-        print("\nRegistro no válido:")
-        for error in errors:
-            print(f"- {error}")
-        return
+    """Collect, validate, and persist climate records with post-save navigation options."""
+    while True:
+        print("\n--- Nuevo registro de medición ---")
+        record = {
+            "date": request_text("Fecha (DD/MM/YYYY): "),
+            "zone": select_zone(VALID_ZONES),
+            "temperature": request_number("Temperatura (°C): "),
+            "humidity": request_number("Humedad (%): "),
+            "wind": request_number("Viento (km/h): "),
+            "rain": request_number("Lluvia (mm): "),
+        }
+        errors = validate_record(record)
+        if errors:
+            print("\nRegistro no válido:")
+            for error in errors:
+                print(f"- {error}")
+        else:
+            data = load_data(JSON_PATH)
+            if not add_record(data, record):
+                print("Ya existe un registro para esa fecha y zona.")
+            else:
+                save_data(JSON_PATH, data)
+                print("\nRegistro guardado correctamente.")
+                print(format_alert_block(evaluate_record(record), zone=record["zone"]))
 
-    data = load_data(JSON_PATH)
-    if not add_record(data, record):
-        print("Ya existe un registro para esa fecha y zona.")
-        return
-    save_data(JSON_PATH, data)
-    print("\nRegistro guardado correctamente.")
-    print(format_alert_block(evaluate_record(record), zone=record["zone"]))
+        # Submenú posterior al guardado (Opciones 1 y 2)
+        print("\n----------------------------------")
+        print("¿Qué deseas hacer a continuación?")
+        print("1) Registrar otra medición")
+        print("2) Volver al menú principal")
+
+        while True:
+            sub_option = input("Selecciona una opción (1-2): ").strip()
+            if sub_option == "1":
+                break
+            elif sub_option == "2":
+                return
+            else:
+                print("Error: Introduce 1 para registrar otra medición o 2 para volver al menú.")
 
 
 def show_records() -> None:
@@ -120,3 +160,7 @@ def run_console() -> None:
             return
         else:
             print("Opción no válida.")
+
+
+if __name__ == "__main__":
+    run_console()
