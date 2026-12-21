@@ -87,7 +87,6 @@ La presentación final es el **21 de enero de 2027**. Ese día no se programan f
 ## Registro de dailies
 
 <!-- Añadir cada daily nueva justo debajo de esta línea, copiando la plantilla. -->
-
 ## Daily — 17-12-2026
 
 **Sprint:** Sprint 0
@@ -131,6 +130,7 @@ Crear tablero, campos, etiquetas y milestones #3
 
 
 **Parking lot:**
+
 - Tema para hablar después de la daily, si lo hay.
 
 **Acuerdos de hoy:**
