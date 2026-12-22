@@ -2,27 +2,31 @@
 
 Este documento define cómo trabajamos en el proyecto: ciclo de cambios, estilo de commits, revisión de código y criterios de aceptación. Aplica a todo el equipo; la última sección indica cómo proponer cambios desde fuera.
 
-> **Nota sobre el flujo de ramas:** la estrategia de ramas del repositorio está siendo reestructurada. No se documenta aquí de forma fija; sigue lo que acuerde el equipo en el daily y lo que indique quien ejerza el rol de *git master* ese sprint.
+> **Flujo de ramas (GitFlow):** `main` es la rama estable y `develop` la de
+> integración. Todo trabajo se hace en ramas cortas desde `develop`
+> (`feature/<n>-<tema>`, `docs/<n>-<tema>`, `fix/<n>-<tema>`, donde `<n>` es el
+> número de issue) y vuelve a `develop` mediante Pull Request. A `main` solo
+> llegan merges desde `develop` (releases) o `hotfix/<tema>` urgentes.
 
 ---
 
 ## Ciclo de trabajo
 
-- **Nunca se hace push directo a la rama principal.** Todo cambio llega mediante Pull Request.
-- Antes de empezar: actualiza tu copia local de la rama principal.
+- **Nunca se hace push directo a `main` ni a `develop`.** Todo cambio llega mediante Pull Request a `develop`.
+- Antes de empezar: actualiza tu copia local de `develop` y crea tu rama desde ahí, con el nombre sugerido en el issue (p. ej. `docs/5-esquema-interfaces`).
 - Haz commits pequeños y frecuentes; cada uno debe compilar y no romper los tests existentes.
 - Trabaja en tu módulo asignado. Si necesitas tocar el módulo de otra persona, coordínalo antes (o propón un par de líneas y avísale en el PR).
 - Antes de terminar la sesión: trae los cambios que hayan subido los demás y resuelve conflictos en tu rama.
 
 ### Al terminar: Pull Request
 
-1. Sube tu rama y abre un PR hacia la rama principal con título claro y descripción de qué hace y por qué.
+1. Sube tu rama y abre un PR hacia `develop` con título claro, descripción de qué hace y por qué, y enlace al issue que cierra (p. ej. «Closes #5»).
 2. **Revisión en pareja**: otra persona del equipo revisa el código antes de aprobar. La persona que abre el PR no puede aprobarse a sí misma.
 3. Merge solo cuando el PR esté aprobado.
 
 ### Rotación
 
-El rol de *git master* (quien revisa y aprueba PRs de mayor impacto, y mantiene la rama principal limpia) rota por sprint. Se asigna en la tarea de roles del Sprint 0 en Jira.
+El rol de *git master* (quien revisa y aprueba PRs de mayor impacto, y mantiene `develop` y `main` limpias) rota por sprint y se asigna en la tarea de roles del sprint en GitHub Projects.
 
 ---
 
@@ -52,7 +56,7 @@ Reglas: mensaje en minúsculas, imperativo ("implementar", no "implementé"), co
 
 ### Contratos entre módulos
 
-Las funciones clave están acordadas en el Sprint 0 (ver issue CLM-59 de Jira). Si necesitas cambiar una firma (nombre, parámetros, retorno), **avísalo en el daily y avisa a la persona dueña del módulo afectado**: el módulo principal integra los módulos de todos y depende de esas firmas.
+El esquema de datos y las interfaces entre módulos están acordados y escritos en el README («Esquema de datos e interfaces», tarea #5). Si necesitas cambiar una firma (nombre, parámetros, retorno) o un campo del esquema, **actualiza esa sección en el mismo PR, avísalo en el daily y avisa a la persona dueña del módulo afectado**: las tres interfaces dependen de esos contratos.
 
 ---
 
@@ -62,7 +66,8 @@ Un cambio está terminado cuando:
 
 - [ ] Pasa sus pruebas manuales con entradas válidas e inválidas.
 - [ ] Ha sido revisado en pareja y el PR está aprobado.
-- [ ] Está integrado en la rama principal sin romper los tests existentes.
+- [ ] Está integrado en `develop` mediante PR revisado por otra pareja, sin romper los tests existentes.
+- [ ] No incluye `.env` ni claves.
 - [ ] No corrompe el histórico de datos en JSON (los registros anteriores se conservan).
 - [ ] Si añade comportamiento nuevo, añade tests.
 

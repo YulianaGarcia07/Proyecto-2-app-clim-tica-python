@@ -2,7 +2,19 @@
 
 ![Estado](https://img.shields.io/badge/estado-MVP-yellow) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Tests](https://img.shields.io/badge/tests-pytest-green)
 
-Aplicación de terminal (MVP) desarrollada para el **Departamento de Resiliencia Urbana y Smart City** del Ayuntamiento. Permite a los técnicos de distrito digitalizar las mediciones meteorológicas manuales de parques históricos y huertos urbanos, validar la calidad de los datos, almacenarlos de forma persistente en JSON sin pérdida de información y activar alertas tempranas para los departamentos de Obras y Movilidad.
+Aplicación (MVP) desarrollada para el **Departamento de Resiliencia Urbana y Smart City** del Ayuntamiento. Permite a los técnicos de distrito digitalizar las mediciones meteorológicas manuales de parques históricos y huertos urbanos, validar la calidad de los datos, almacenarlos de forma persistente en JSON sin pérdida de información y activar alertas tempranas para los departamentos de Obras y Movilidad.
+
+La misma lógica de negocio se ofrece en tres interfaces: **consola (CLI)**, **interfaz gráfica de escritorio (Tkinter)** e **interfaz web (Flask)**, esta última desplegable en Render.
+
+---
+
+## Novedades recientes
+
+- **Registro en consola campo a campo:** cada dato se valida en el momento de introducirlo. Si es inválido, el error indica qué campo corregir y qué formato o rango se admite, y se vuelve a pedir solo ese campo, conservando los ya introducidos.
+- **Selector de zona numerado en la CLI:** las zonas válidas (Centro, Norte, Sur, Este y Oeste) se muestran como lista numerada y se eligen por su número, sin teclear el nombre.
+- **Menú posterior al registro:** tras cada intento de guardado, la consola ofrece **1) Registrar otra medición** o **2) Volver al menú principal**, con validación de la opción elegida.
+- **Confirmación de guardado fiable:** el aviso «Registro guardado correctamente» solo aparece si la medición se ha persistido. Un duplicado (misma fecha y zona) o un error de escritura se informan como no guardados.
+- **Exploración de la API de AEMET:** el cuaderno `notebooks/pruebas_aemet.ipynb` prueba la API de AEMET OpenData con Pandas (descarga de estaciones, filtrado por provincia, EDA y visualización) como paso previo a integrar datos oficiales. Todavía no está conectado a la aplicación.
 
 ---
 
@@ -10,44 +22,171 @@ Aplicación de terminal (MVP) desarrollada para el **Departamento de Resiliencia
 
 | # | Característica | Descripción |
 |:-:|---|---|
-| 1 | **Registro guiado y validado** | Captura de fecha (`AAAA-MM-DD`), zona geográfica, temperatura (°C), humedad (%), viento (km/h) y lluvia (mm) con control de tipos, rangos lógicos y reintentos automáticos ante entradas erróneas. |
-| 2 | **Prevención de duplicados** | Detecta si ya existe una medición para la misma fecha y zona, solicitando confirmación explícita antes de sobrescribir. |
-| 3 | **Persistencia segura en JSON** | Lee el histórico inicial (`data/processed/datos.json`) y añade nuevos registros sin borrar los anteriores. |
-| 4 | **Alertas tempranas** | Evalúa automáticamente umbrales de riesgo (amarillo y rojo) por calor, viento y lluvia. |
-| 5 | **Consulta y estadísticas por zona** | Filtra registros por distrito o zona y calcula métricas básicas (temperatura media/máxima, humedad media, viento máximo y lluvia acumulada). |
-| 6 | **Trazabilidad mediante logs** | Registra las operaciones y alertas activadas en `logs/climegreen.log`. |
-| 7 | **Pruebas unitarias** | Batería de tests automáticos con pytest para verificar validaciones, alertas y persistencia. |
+| 1 | **Tres interfaces** | Consola (`climegreen`), escritorio Tkinter (`climegreen-gui`) y web Flask (`climegreen-web`) sobre la misma lógica de validación, alertas y persistencia. |
+| 2 | **Registro guiado y validado** | Captura de fecha (`DD/MM/AAAA`, no futura), zona, temperatura (°C), humedad (%), viento (km/h) y lluvia (mm). En consola cada campo se valida al introducirlo y solo se repite el campo erróneo; los decimales admiten coma o punto. |
+| 3 | **Prevención de duplicados** | Si ya existe una medición para la misma fecha y zona, el nuevo registro se rechaza y no se guarda; nunca sobrescribe el histórico. |
+| 4 | **Persistencia segura en JSON** | Lee el histórico (`data/processed/datos.json`) y añade registros sin borrar los anteriores. La escritura es atómica (fichero temporal + reemplazo) y conserva una copia de seguridad `datos.json.bak`. |
+| 5 | **Alertas tempranas** | Evalúa automáticamente umbrales de riesgo amarillo, naranja y rojo por calor, viento y lluvia, y muestra la alerta más alta de cada variable. |
+| 6 | **Consulta con filtros** | En GUI y web: filtro por zona, por fecha y «solo alertas», con filas coloreadas según la severidad (amarilla, naranja o roja) y detalle de alertas del registro seleccionado. La web pagina los resultados de 12 en 12. |
+| 7 | **Estadísticas por período** | Medias de temperatura, humedad, viento y lluvia agrupadas por día, semana ISO, mes o año, con filtro opcional por zona y número de registros por período. Disponibles en la pestaña «Estadísticas» de la GUI y en la página `/estadisticas` de la web. |
+| 8 | **Importación y exportación CSV** | La GUI importa mediciones desde CSV y exporta las estadísticas a CSV; la web exporta mediciones (`/export/mediciones`) y estadísticas (`/export/estadisticas`) en CSV compatible con Excel. |
+| 9 | **Dataset de prueba** | Histórico simulado de Madrid 2025 (1.825 registros, 365 por zona) en CSV, convertible a JSON con `scripts/convert_dataset.py`. |
+| 10 | **Exploración AEMET** | Cuaderno Jupyter con Pandas para explorar la API de AEMET OpenData (estaciones, provincias, EDA y gráficos), aún sin integrar en la aplicación. |
+| 11 | **Despliegue web** | `render.yaml` publica la interfaz Flask con Gunicorn en Render (plan gratuito, almacenamiento efímero). |
+| 12 | **Pruebas unitarias** | 31 tests con pytest que verifican validaciones, alertas, persistencia y el registro en consola (validación campo a campo, duplicados y errores de guardado). |
+
+---
+
+## Esquema de datos e interfaces (acuerdo del equipo)
+
+Acuerdo de la tarea #5 (Sprint 0, Oscar + Willy). Si no está en el repo, no
+está acordado: cualquier cambio de este esquema o de estas interfaces se
+propone en un PR que actualice esta sección y avisa a la persona dueña del
+módulo afectado.
+
+### Esquema normalizado de una medición
+
+Toda medición, venga de entrada manual (CLI, GUI, web), del dataset o de una
+API externa, se normaliza a un único registro JSON con claves en inglés y
+unidades fijas:
+
+```json
+{
+  "date": "2025-03-05",
+  "zone": "Centro",
+  "temperature": 18.4,
+  "humidity": 55.0,
+  "wind": 22.5,
+  "rain": 0.0
+}
+```
+
+| Campo | Tipo | Unidad / formato | Regla |
+|---|---|---|---|
+| `date` | `str` | `AAAA-MM-DD` | **Fecha única al guardar** (ver decisión siguiente). No futura. |
+| `zone` | `str` | — | Solo una de `VALID_ZONES`: Centro, Norte, Sur, Este, Oeste. |
+| `temperature` | `float` | °C | −20.0 a 50.0. |
+| `humidity` | `float` | % | 0.0 a 100.0. |
+| `wind` | `float` | km/h | 0.0 a 150.0. OpenWeatherMap lo entrega en m/s (`wind.speed`); se convierte a km/h multiplicando por 3.6 antes de guardar. |
+| `rain` | `float` o `null` | mm | ≥ 0.0. `0.0` significa «no llovió»; `null` significa «sin dato» (OpenWeatherMap omite el bloque `rain` si no llueve) y nunca debe guardarse como `0`. |
+
+Reglas del esquema:
+
+- La clave de identidad de un registro es la pareja (`date`, `zone`): no puede
+  haber dos mediciones de la misma zona el mismo día; el duplicado se rechaza.
+- Los números se guardan como números JSON (punto decimal), nunca como texto.
+- No se añaden campos nuevos sin acordarlo en esta sección.
+
+### Decisión: fecha única `AAAA-MM-DD` al guardar
+
+- **Al guardar**, la fecha se persiste siempre en ISO `AAAA-MM-DD`, venga de
+  donde venga: entrada manual, CSV o API (el `dt` Unix UTC de OpenWeatherMap
+  se convierte a la fecha en zona horaria Europe/Madrid).
+- **Al mostrar o pedir** en las interfaces se puede usar `DD/MM/AAAA`, que es
+  el formato familiar para el usuario, pero se convierte a ISO antes de
+  persistir.
+- Estado actual: el dataset ya guarda ISO, pero CLI, GUI y web aún persisten
+  `DD/MM/AAAA`; la lectura tolera ambos formatos mientras se aplica la
+  decisión. La migración del código y del histórico existente es una tarea
+  posterior a este acuerdo, no parte de la #5.
+
+### API externa seleccionada: OpenWeatherMap
+
+La API elegida por el equipo para trabajar los datos del proyecto es
+**OpenWeatherMap** (decisión de Oscar y Willy en la tarea #5, que sustituye a
+la selección de Open-Meteo registrada en las dailies del 21 y 22 de diciembre
+de 2026; AEMET también se probó en el Sprint 0). Se usa el endpoint gratuito
+`/data/2.5/weather` con `units=metric` y `lang=es`, probado en la tarea #4.
+La clave se guarda solo en el `.env` local como `OPENWEATHER_API_KEY`, nunca
+en el repositorio. Límites del plan gratuito: 60 llamadas/minuto y
+1.000.000 llamadas/mes; se recomienda no repetir la petición de la misma
+ubicación antes de 10 minutos y apoyarse en la caché local. Errores a
+controlar: `401` clave inválida o aún no activada, `404` ciudad o parámetros
+erróneos y `429` límite superado.
+
+Mapeo de normalización previsto (tareas #8 cliente API y #9 normalización):
+
+| Campo del esquema | Campo OpenWeatherMap | Transformación |
+|---|---|---|
+| `date` | `dt` | Unix UTC → fecha `AAAA-MM-DD` en Europe/Madrid |
+| `temperature` | `main.temp` | Directa (°C con `units=metric`) |
+| `humidity` | `main.humidity` | Directa (%) |
+| `wind` | `wind.speed` | m/s → km/h (× 3.6) |
+| `rain` | `rain.1h` (o `rain.3h`) | Directa (mm); si el bloque `rain` no viene, `null`, nunca `0` |
+
+La `zone` no viene de la API: cada zona del proyecto se asocia a una ciudad o
+coordenadas fijas en la configuración (tarea #7).
+
+### Interfaces entre módulos
+
+Contratos públicos acordados. Cambiar una firma (nombre, parámetros o
+retorno) exige actualizar esta tabla en el mismo PR y avisar a quien consume
+el módulo.
+
+| Módulo | Interfaz | Contrato |
+|---|---|---|
+| `config.py` | `VALID_ZONES`, `JSON_PATH`, `CSV_PATH` | Zonas válidas y rutas de datos; única fuente de verdad. |
+| `validations.py` | `validate_date(str) -> bool`, `validate_zone(str, list) -> bool`, `validate_temperature/humidity/wind/rain(valor) -> bool` | Devuelven `True`/`False`, nunca lanzan por un dato inválido. |
+| `storage.py` | `load_data(path) -> list[dict]`, `save_data(path, data) -> None`, `add_record(data, record) -> bool`, `filter_by_zone(data, zone=None) -> list[dict]` | `add_record` devuelve `False` si es duplicado (fecha+zona) y no modifica la lista. `save_data` escribe de forma atómica y deja copia `.bak`. |
+| `alerts.py` | `evaluate_alerts(temperature, wind, rain) -> list[str]`, `evaluate_record(record) -> list[str]`, `format_alert_block(alerts, zone=None) -> str` | Lista vacía = sin alertas; como máximo una alerta por variable, la de mayor nivel. |
+| `stats.py` | `calculate_averages(records, period, zone=None) -> dict`, `print_averages(averages) -> None` | `period` ∈ `daily`, `weekly`, `monthly`, `yearly`; medias redondeadas a 2 decimales con `count` de registros; los registros inválidos se excluyen. |
+| `cli.py` / `gui.py` / `web.py` | `run_console()`, `launch_app()`, `create_app() -> Flask` / `run_web()` | Puntos de entrada `climegreen`, `climegreen-gui` y `climegreen-web`. Las tres interfaces consumen los mismos módulos; ninguna duplica validación, alertas ni persistencia. |
+
+### Origen, atribución y qué se reutiliza
+
+Este proyecto parte de **CLIMEGREEN**
+([unternehmer-uhm/climegreen](https://github.com/unternehmer-uhm/climegreen),
+licencia MIT), elegido como base en el Sprint 0. Se reutilizan su estructura
+*src-layout*, los módulos `validations`, `storage`, `alerts`, `config`,
+`cli`, `gui`, `web` y `stats`, el dataset de prueba, los tests y la
+documentación inicial, que el equipo va adaptando y ampliando (registro campo
+a campo en la CLI, exploración de APIs meteorológicas y normalización al
+esquema anterior). La licencia MIT original se respeta: el aviso de copyright
+y el texto de la licencia se conservan en `LICENSE`.
 
 ---
 
 ## Estructura del proyecto
 
 ```text
-climegreen/
+Proyecto-2-app-clim-tica-python/
 ├── data/
 │   ├── raw/                   # Dataset original (CSV)
 │   └── processed/             # JSON generado (no versionado)
-├── logs/
-│   └── climegreen.log         # Registro de eventos (generado al ejecutar)
+├── notebooks/
+│   └── pruebas_aemet.ipynb    # Exploración de la API de AEMET con Pandas
 ├── scripts/
-│   └── convert_dataset.py     # CSV to JSON conversion
+│   └── convert_dataset.py     # Conversión del dataset CSV a JSON
 ├── src/
 │   └── climegreen/            # Paquete principal (src-layout)
 │       ├── __init__.py
-│       ├── alerts.py          # Weather alert logic
-│       ├── storage.py         # JSON persistence, filtering, and duplicates
-│       ├── config.py          # Paths and valid zones
-│       ├── gui.py             # Tkinter graphical interface
-│       ├── cli.py             # Command-line interface
-│       └── validations.py     # Date, text, and numeric validation
+│       ├── alerts.py          # Umbrales y evaluación de alertas
+│       ├── cli.py             # Interfaz de consola (registro campo a campo)
+│       ├── config.py          # Rutas y zonas válidas
+│       ├── gui.py             # Interfaz gráfica Tkinter (mediciones y estadísticas)
+│       ├── stats.py           # Medias por día, semana, mes y año
+│       ├── storage.py         # Persistencia JSON, filtros y duplicados
+│       ├── validations.py     # Validación de fecha, zona y rangos numéricos
+│       ├── web.py             # Interfaz web Flask y exportación CSV
+│       ├── static/
+│       │   └── styles.css     # Estilos de la interfaz web
+│       └── templates/
+│           ├── index.html     # Web: registro y consulta de mediciones
+│           └── statistics.html # Web: estadísticas por período
 ├── tests/                     # Pruebas unitarias con pytest
 │   ├── test_alerts.py
+│   ├── test_cli.py
 │   ├── test_storage.py
 │   └── test_validations.py
 ├── main.py                    # Lanzador compatible de la consola
-├── pyproject.toml             # Configuración del paquete y de pytest
-├── .gitignore                 # Exclusiones de Git (venv, cache, logs)
+├── pyproject.toml             # Paquete, entry points y configuración de pytest
+├── render.yaml                # Despliegue de la web en Render (Gunicorn)
 ├── requirements.txt           # Dependencias externas del proyecto
+├── .env.example               # Plantilla de variables de entorno (sin secretos)
+├── CHANGELOG.md               # Historial de cambios
+├── CONTRIBUTING.md            # Flujo de trabajo del equipo
+├── dailies.md                 # Registro de dailies Scrum
+├── retrospectivas.md          # Retrospectivas de sprint
 └── README.md                  # Documentación del proyecto
 ```
 
@@ -65,8 +204,8 @@ Requisitos mínimos:
 ### 1. Clonar el repositorio
 
 ```bash
-git clone <URL_DEL_REPOSITORIO>
-cd climegreen
+git clone https://github.com/YulianaGarcia07/Proyecto-2-app-clim-tica-python.git
+cd Proyecto-2-app-clim-tica-python
 ```
 
 ### 2. Opción A: despliegue con `uv`
@@ -94,6 +233,7 @@ sincronizado:
 uv run pytest -q
 uv run climegreen
 uv run climegreen-gui
+uv run climegreen-web
 ```
 
 Si se desea activar el entorno explícitamente en Linux, WSL o macOS:
@@ -237,61 +377,80 @@ servicio. No lo uses para datos que deban conservarse.
 
 ## Uso de la aplicación
 
-Ejecuta el programa principal desde la raíz del proyecto.
+Las tres interfaces se ejecutan desde la raíz del proyecto. Con `uv` se
+antepone `uv run`; con `pip` se ejecutan tras activar `.venv`:
 
-Con `uv`:
+| Interfaz | Comando | Descripción |
+|---|---|---|
+| Consola | `climegreen` (o `python main.py`) | Menú de terminal para registrar y consultar mediciones. |
+| Escritorio | `climegreen-gui` | Ventana Tkinter con pestañas de mediciones y estadísticas. |
+| Web | `climegreen-web` | Servidor Flask en `http://localhost:5000`. |
 
-```bash
-uv run climegreen
-```
+Antes del primer uso, genera el histórico inicial si aún no existe (ver
+«Preparar el dataset inicial» más abajo).
 
-Con `pip`, después de activar `.venv`:
-
-```bash
-climegreen
-```
-
-También puedes usar el lanzador compatible:
-
-```bash
-python main.py
-```
-
-### Opciones del menú principal
+### Consola: opciones del menú principal
 
 | Opción | Descripción |
 |:------:|---|
-| **1** — Registrar medición | Solicita fecha, zona, temperatura (°C), humedad (%), viento (km/h) y lluvia (mm). Cada dato se valida al introducirlo: si es inválido, indica qué campo corregir y qué formato o rango se admite, y vuelve a pedir solo ese campo conservando los anteriores. El aviso de registro correcto solo aparece si la medición se ha guardado; después informa si se ha activado alguna alerta. |
-| **2** — Consultar por zona | Busca mediciones por nombre de zona o distrito (o deja el campo vacío para listar todo el histórico) y muestra un resumen estadístico de los registros filtrados. |
-| **3** — Salir | Cierra la aplicación de forma segura. |
+| **1** — Registrar medición | Solicita fecha (`DD/MM/AAAA`), zona (selector numerado), temperatura (°C), humedad (%), viento (km/h) y lluvia (mm). Cada dato se valida al introducirlo: si es inválido, el error indica el campo y el formato o rango admitido, y se vuelve a pedir solo ese campo. Los decimales admiten coma o punto. Si la fecha y zona ya existen, o si falla la escritura, se informa de que no se ha guardado; el aviso de éxito solo aparece tras persistir. Al guardar, muestra las alertas activadas y ofrece **1) Registrar otra medición** o **2) Volver al menú principal**. |
+| **2** — Consultar por zona | Lista las mediciones de una zona (Centro, Norte, Sur, Este u Oeste), o todo el histórico si se deja vacío, con su estado de alerta. |
+| **3** — Salir | Cierra la aplicación. También se sale con `Ctrl+C`. |
+
+### Interfaz gráfica (Tkinter)
+
+- Pestaña **Mediciones**: formulario de alta con validación y aviso emergente
+  de alertas, tabla del histórico ordenada por fecha descendente, filtros por
+  zona, fecha y «solo alertas», filas coloreadas por severidad, detalle del
+  registro seleccionado e **importación de mediciones desde CSV**.
+- Pestaña **Estadísticas**: medias por período (diario, semanal, mensual o
+  anual) y zona, con **exportación a CSV**.
+
+### Interfaz web (Flask)
+
+- `/` — formulario de nueva medición y tabla paginada (12 por página) con
+  filtros por zona, fecha y «solo alertas».
+- `/estadisticas` — medias por período y zona, paginadas.
+- `/export/mediciones` y `/export/estadisticas` — descarga en CSV
+  (con BOM UTF-8 para Excel), respetando los filtros de zona y período.
 
 ---
 
 ## Ejemplo de flujo en consola
 
 ```text
-==========================================
-  CLIMEGREEN - RESILIENCIA URBANA
-==========================================
-1. Registrar medición
-2. Consultar por zona
-3. Salir
-Elige una opción (1-3): 1
+=== CLIMEGREEN ===
+1) Registrar medición
+2) Consultar por zona
+3) Salir
+Selecciona una opción (1-3): 1
 
---- REGISTRAR MEDICIÓN MANUAL ---
-Fecha (AAAA-MM-DD): 2026-11-25
-Zona (ej. Parque del Retiro): Parque del Retiro
-Temperatura (°C): 41.2
+--- Nuevo registro de medición ---
+Fecha (DD/MM/YYYY): 25/11/2026
+
+Zonas disponibles:
+1) Centro
+2) Norte
+3) Sur
+4) Este
+5) Oeste
+Selecciona una zona (1-5): 1
+Temperatura (°C): 41,2
 Humedad (%): 115
-  [Error] Humedad fuera de rango (0.0 a 100.0). Recibido: 115.0. Inténtalo de nuevo.
+Error: Humedad no válida. Introduce un número entre 0 y 100 %.
 Humedad (%): 35
 Viento (km/h): 18
 Lluvia (mm): 0
 
 Registro guardado correctamente.
+Protocolos activados en Centro:
+  - ALERTA ROJA POR CALOR EXTREMO (41.2 °C >= 40 °C)
 
-*** PROTOCOLOS DE ALERTA ACTIVADOS ***
-  - ALERTA ROJA CALOR: Temperatura extrema (41.2 °C >= 40 °C).
+----------------------------------
+¿Qué deseas hacer a continuación?
+1) Registrar otra medición
+2) Volver al menú principal
+Selecciona una opción (1-2): 2
 ```
 
 ---
@@ -302,28 +461,48 @@ Registro guardado correctamente.
 
 | Campo | Formato / Rango |
 |---|---|
-| Fecha | `AAAA-MM-DD` (fecha válida de calendario) |
-| Temperatura | −25.0 a 55.0 °C |
+| Fecha | `DD/MM/AAAA`, fecha válida de calendario y no futura |
+| Zona | Centro, Norte, Sur, Este u Oeste |
+| Temperatura | −20.0 a 50.0 °C |
 | Humedad | 0.0 a 100.0 % |
-| Viento | 0.0 a 200.0 km/h |
-| Lluvia | 0.0 a 500.0 mm |
+| Viento | 0.0 a 150.0 km/h |
+| Lluvia | ≥ 0.0 mm (sin máximo) |
 
 ### Umbrales de activación de alertas
 
-| Fenómeno | Alerta amarilla | Alerta roja |
-|---|:---:|:---:|
-| Calor | ≥ 35.0 °C | ≥ 40.0 °C |
-| Viento | ≥ 50.0 km/h | ≥ 70.0 km/h |
-| Lluvia | ≥ 15.0 mm | ≥ 30.0 mm |
+Se muestra solo la alerta más alta alcanzada por cada variable:
+
+| Fenómeno | Alerta amarilla | Alerta naranja | Alerta roja |
+|---|:---:|:---:|:---:|
+| Calor | ≥ 35.0 °C | — | ≥ 40.0 °C |
+| Viento | — | ≥ 50.0 km/h | ≥ 70.0 km/h |
+| Lluvia | ≥ 15.0 mm | — | ≥ 40.0 mm |
+
+---
+
+## Exploración de la API de AEMET
+
+`notebooks/pruebas_aemet.ipynb` explora la API de AEMET OpenData con Pandas:
+primera petición, descarga de estaciones, filtrado por provincia (incluida
+Madrid), análisis exploratorio (nulos, duplicados, estaciones por provincia)
+y visualización. Es trabajo exploratorio: la aplicación aún no consume datos
+de AEMET.
+
+Para ejecutarlo necesitas una clave gratuita de AEMET OpenData. Guárdala en
+tu `.env` local como `AEMET_API_KEY` (ver `.env.example`) y nunca la subas al
+repositorio. El cuaderno requiere además `pandas`, `matplotlib` y Jupyter,
+que no forman parte de las dependencias de la aplicación.
 
 ---
 
 ## Pruebas unitarias
 
-Para ejecutar la batería de tests automáticos con pytest:
+La batería actual suma **31 tests** (`test_alerts.py`, `test_cli.py`,
+`test_storage.py` y `test_validations.py`). Para ejecutarla:
 
 ```bash
-pytest -v
+uv run pytest -q        # con uv
+python -m pytest -q     # con pip y .venv activado
 ```
 
 ---
@@ -332,10 +511,10 @@ pytest -v
 
 | Persona | Módulo | Responsabilidad |
 |:---:|---|---|
-| 1 | `src/climegreen/validations.py` | Validation of dates, text, and numeric ranges |
-| 2 | `src/climegreen/storage.py` + `data/` | JSON persistence, filtering, and duplicate control |
-| 3 | `src/climegreen/alerts.py` + `logs/` | Alert thresholds and event logging |
-| 4 | `src/climegreen/cli.py`, `src/climegreen/gui.py` + `tests/` | Interfaces, integración y pruebas |
+| 1 | `src/climegreen/validations.py` | Validación de fechas, zonas y rangos numéricos |
+| 2 | `src/climegreen/storage.py` + `data/` | Persistencia JSON, filtros y control de duplicados |
+| 3 | `src/climegreen/alerts.py` + `src/climegreen/stats.py` | Umbrales de alerta y estadísticas por período |
+| 4 | `src/climegreen/cli.py`, `gui.py`, `web.py` + `tests/` | Interfaces (consola, escritorio y web), integración y pruebas |
 
 ---
 
@@ -362,7 +541,7 @@ meteorológicas oficiales de cada zona.
 
 | Campo | Descripción | Unidad |
 |---|---|---|
-| `date` | Fecha de la medición | AAAA-MM-DD |
+| `date` | Fecha de la medición. Formato único acordado al guardar: `AAAA-MM-DD` (ver «Esquema de datos e interfaces») | Fecha |
 | `zone` | Zona geográfica | Texto |
 | `temperature` | Temperatura media diaria | °C |
 | `humidity` | Humedad relativa | % |
@@ -380,7 +559,10 @@ Para generar el JSON inicial:
 python scripts/convert_dataset.py
 ```
 
-El conversor evita sobrescribir un histórico existente.
+> **Atención:** al ejecutarlo como script, el conversor regenera
+> `data/processed/datos.json` desde el CSV y **sustituye el histórico
+> existente**, incluidas las mediciones añadidas desde las interfaces.
+> Ejecútalo solo para preparar el dataset inicial o para restablecerlo.
 
 ### Módulo de almacenamiento
 
