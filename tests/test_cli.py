@@ -44,6 +44,7 @@ def test_invalid_field_is_requested_again_keeping_valid_data(
             "humidity": 50.0,
             "wind": 10.0,
             "rain": 0.0,
+            "source": "manual",
         }
     ]
 
