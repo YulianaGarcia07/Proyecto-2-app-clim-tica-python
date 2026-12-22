@@ -13,7 +13,7 @@ La misma lógica de negocio se ofrece en tres interfaces: **consola (CLI)**, **i
 - **Registro en consola campo a campo:** cada dato se valida en el momento de introducirlo. Si es inválido, el error indica qué campo corregir y qué formato o rango se admite, y se vuelve a pedir solo ese campo, conservando los ya introducidos.
 - **Selector de zona numerado en la CLI:** las zonas válidas (Centro, Norte, Sur, Este y Oeste) se muestran como lista numerada y se eligen por su número, sin teclear el nombre.
 - **Menú posterior al registro:** tras cada intento de guardado, la consola ofrece **1) Registrar otra medición** o **2) Volver al menú principal**, con validación de la opción elegida.
-- **Confirmación de guardado fiable:** el aviso «Registro guardado correctamente» solo aparece si la medición se ha persistido. Un duplicado (misma fecha y zona) o un error de escritura se informan como no guardados.
+- **Confirmación de guardado fiable:** el aviso «Registro guardado correctamente» solo aparece si la medición se ha persistido. Un duplicado (misma fecha, zona y fuente) o un error de escritura se informan como no guardados.
 - **Exploración de la API de AEMET:** el cuaderno `notebooks/pruebas_aemet.ipynb` prueba la API de AEMET OpenData con Pandas (descarga de estaciones, filtrado por provincia, EDA y visualización) como paso previo a integrar datos oficiales. Todavía no está conectado a la aplicación.
 
 ---
@@ -24,7 +24,7 @@ La misma lógica de negocio se ofrece en tres interfaces: **consola (CLI)**, **i
 |:-:|---|---|
 | 1 | **Tres interfaces** | Consola (`climegreen`), escritorio Tkinter (`climegreen-gui`) y web Flask (`climegreen-web`) sobre la misma lógica de validación, alertas y persistencia. |
 | 2 | **Registro guiado y validado** | Captura de fecha (`DD/MM/AAAA`, no futura), zona, temperatura (°C), humedad (%), viento (km/h) y lluvia (mm). En consola cada campo se valida al introducirlo y solo se repite el campo erróneo; los decimales admiten coma o punto. |
-| 3 | **Prevención de duplicados** | Si ya existe una medición para la misma fecha y zona, el nuevo registro se rechaza y no se guarda; nunca sobrescribe el histórico. |
+| 3 | **Prevención de duplicados** | Si ya existe una medición para la misma fecha, zona y fuente, el nuevo registro se rechaza y no se guarda; nunca sobrescribe el histórico. Un registro manual y uno automático del mismo día y zona pueden coexistir. |
 | 4 | **Persistencia segura en JSON** | Lee el histórico (`data/processed/datos.json`) y añade registros sin borrar los anteriores. La escritura es atómica (fichero temporal + reemplazo) y conserva una copia de seguridad `datos.json.bak`. |
 | 5 | **Alertas tempranas** | Evalúa automáticamente umbrales de riesgo amarillo, naranja y rojo por calor, viento y lluvia, y muestra la alerta más alta de cada variable. |
 | 6 | **Consulta con filtros** | En GUI y web: filtro por zona, por fecha y «solo alertas», con filas coloreadas según la severidad (amarilla, naranja o roja) y detalle de alertas del registro seleccionado. La web pagina los resultados de 12 en 12. |
@@ -57,7 +57,8 @@ unidades fijas:
   "temperature": 18.4,
   "humidity": 55.0,
   "wind": 22.5,
-  "rain": 0.0
+  "rain": 0.0,
+  "source": "manual"
 }
 ```
 
@@ -69,11 +70,14 @@ unidades fijas:
 | `humidity` | `float` | % | 0.0 a 100.0. |
 | `wind` | `float` | km/h | 0.0 a 150.0. OpenWeatherMap lo entrega en m/s (`wind.speed`); se convierte a km/h multiplicando por 3.6 antes de guardar. |
 | `rain` | `float` o `null` | mm | ≥ 0.0. `0.0` significa «no llovió»; `null` significa «sin dato» (OpenWeatherMap omite el bloque `rain` si no llueve) y nunca debe guardarse como `0`. |
+| `source` | `str` | — | Fuente del registro: `manual` para entrada manual y `openweather` para el registro automático. Los registros históricos sin este campo se interpretan como `manual` sin modificarlos. |
 
 Reglas del esquema:
 
-- La clave de identidad de un registro es la pareja (`date`, `zone`): no puede
-  haber dos mediciones de la misma zona el mismo día; el duplicado se rechaza.
+- La clave de identidad de un registro es la terna (`date`, `zone`, `source`):
+  no puede haber dos mediciones de la misma zona, día y fuente; el duplicado
+  se rechaza. Sí pueden coexistir un registro manual y uno automático del
+  mismo día y zona para poder compararlos.
 - Los números se guardan como números JSON (punto decimal), nunca como texto.
 - No se añaden campos nuevos sin acordarlo en esta sección.
 
@@ -131,7 +135,7 @@ el módulo.
 |---|---|---|
 | `config.py` | `VALID_ZONES`, `JSON_PATH`, `CSV_PATH`, `load_config() -> dict`, `zone_names() -> list[str]`, `get_zone(name) -> dict`, `get_api_key() -> str`, `get_api_config() -> dict`, `ConfigError` | `VALID_ZONES` se lee de `config.json` en la raíz (zonas, ciudad, coordenadas, umbrales y URL base); si falta o es inválido, se usan las zonas por defecto. `get_api_key()` carga `OPENWEATHER_API_KEY` desde el `.env` local y lanza `ConfigError` con la solución si falta. `get_api_config()` devuelve el diccionario con `base_url` y `api_key` que espera el cliente API. |
 | `validations.py` | `validate_date(str) -> bool`, `validate_zone(str, list) -> bool`, `validate_temperature/humidity/wind/rain(valor) -> bool` | Devuelven `True`/`False`, nunca lanzan por un dato inválido. |
-| `storage.py` | `load_data(path) -> list[dict]`, `save_data(path, data) -> None`, `add_record(data, record) -> bool`, `filter_by_zone(data, zone=None) -> list[dict]` | `add_record` devuelve `False` si es duplicado (fecha+zona) y no modifica la lista. `save_data` escribe de forma atómica y deja copia `.bak`. |
+| `storage.py` | `load_data(path) -> list[dict]`, `save_data(path, data) -> None`, `add_record(data, record) -> bool`, `save_record(path, record) -> bool`, `filter_by_zone(data, zone=None) -> list[dict]` | `add_record` y `save_record` devuelven `False` si es duplicado (fecha+zona+fuente) y no modifican la lista ni el fichero. `save_record` añade al histórico sin borrarlo y no sobrescribe un JSON corrupto. `save_data` escribe de forma atómica y deja copia `.bak`. |
 | `alerts.py` | `evaluate_alerts(temperature, wind, rain) -> list[str]`, `evaluate_record(record) -> list[str]`, `format_alert_block(alerts, zone=None) -> str` | Lista vacía = sin alertas; como máximo una alerta por variable, la de mayor nivel. |
 | `stats.py` | `calculate_averages(records, period, zone=None) -> dict`, `print_averages(averages) -> None` | `period` ∈ `daily`, `weekly`, `monthly`, `yearly`; medias redondeadas a 2 decimales con `count` de registros; los registros inválidos se excluyen. |
 | `cli.py` / `gui.py` / `web.py` | `run_console()`, `launch_app()`, `create_app() -> Flask` / `run_web()` | Puntos de entrada `climegreen`, `climegreen-gui` y `climegreen-web`. Las tres interfaces consumen los mismos módulos; ninguna duplica validación, alertas ni persistencia. |
