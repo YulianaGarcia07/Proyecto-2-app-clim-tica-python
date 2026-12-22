@@ -94,7 +94,7 @@ La presentación final es el **21 de enero de 2027**. Ese día no se programan f
 **Anota:** William
 **Tarjetas en curso hoy:** #29 (cierre de la mejora del registro CLI); siguientes del Sprint 1: #7, #8, #9
 
-- **Oscar:** ayer: selección de Open-Meteo como API y límites del plan gratuito de OpenWeatherMap documentados en la issue #4, ya cerrada / hoy: revisión y aprobación del PR #34 / bloqueo: ninguno registrado
+- **Oscar:** ayer: selección de Open-Meteo como API y límites del plan gratuito de OpenWeatherMap documentados en la issue #4, ya cerrada. Realizar terminal puro y una version visual con una libreria para verlo mejor / hoy: revisión y aprobación del PR #34 / bloqueo: ninguno registrado
 - **Luisa:** ayer: opciones post-guardado `1) Registrar otra medición` y `2) Volver al menú principal`, con selección de zona por número, fusionadas en `develop` en el PR #40; también anotó la daily del 21 / hoy: aprobación y fusión del PR #41 en `develop` y cierre sin fusionar del PR #39 / bloqueo: ninguno registrado
 - **William:** ayer: prueba de APIs y de Pandas, fusión de los PR #32, #38 y #40 y apertura del PR #34 de validación del registro CLI / hoy: el PR #34 se sustituyó por el PR #41, ya fusionado en `develop`: cada campo se valida al introducirlo, el error indica qué campo corregir y qué formato o rango se admite, se vuelve a pedir solo ese campo y el aviso de registro correcto aparece únicamente si la medición se ha guardado (`python -m pytest -q`: 31 passed) / bloqueo: ninguno registrado
 - **Roberto:** ayer: interfaz y apertura del PR #39 (`develop` → `main`) / hoy: el PR #39 quedó cerrado sin fusionar / bloqueo: ninguno registrado
