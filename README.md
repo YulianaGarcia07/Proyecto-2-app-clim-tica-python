@@ -261,7 +261,7 @@ python main.py
 
 | Opción | Descripción |
 |:------:|---|
-| **1** — Registrar medición | Solicita fecha, zona, temperatura (°C), humedad (%), viento (km/h) y lluvia (mm). Si algún dato es inválido, muestra el error y vuelve a pedirlo. Al guardar, informa si se ha activado alguna alerta. |
+| **1** — Registrar medición | Solicita fecha, zona, temperatura (°C), humedad (%), viento (km/h) y lluvia (mm). Cada dato se valida al introducirlo: si es inválido, indica qué campo corregir y qué formato o rango se admite, y vuelve a pedir solo ese campo conservando los anteriores. El aviso de registro correcto solo aparece si la medición se ha guardado; después informa si se ha activado alguna alerta. |
 | **2** — Consultar por zona | Busca mediciones por nombre de zona o distrito (o deja el campo vacío para listar todo el histórico) y muestra un resumen estadístico de los registros filtrados. |
 | **3** — Salir | Cierra la aplicación de forma segura. |
 
