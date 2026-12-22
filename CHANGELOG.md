@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [No publicado]
 
+### Añadido
+
+- Configuración externa (tarea #7): `config.json` en la raíz con la URL base
+  de OpenWeatherMap y las cinco zonas (ciudad, coordenadas y umbrales de
+  alerta). `config.py` lo carga con `load_config()`, deriva `VALID_ZONES` de
+  ahí y carga `OPENWEATHER_API_KEY` desde el `.env` local con
+  `get_api_key()`, con error claro si falta. Tests nuevos en
+  `tests/test_config.py`.
+  
 ### Cambiado
 
 - Registro de mediciones en el menú CLI: cada campo se valida al
