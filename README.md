@@ -114,8 +114,12 @@ Mapeo de normalización previsto (tareas #8 cliente API y #9 normalización):
 | `wind` | `wind.speed` | m/s → km/h (× 3.6) |
 | `rain` | `rain.1h` (o `rain.3h`) | Directa (mm); si el bloque `rain` no viene, `null`, nunca `0` |
 
-La `zone` no viene de la API: cada zona del proyecto se asocia a una ciudad o
-coordenadas fijas en la configuración (tarea #7).
+La `zone` no viene de la API: cada zona del proyecto se asocia a una ciudad y
+unas coordenadas fijas en `config.json` (tarea #7), junto con la URL base de
+OpenWeatherMap y los umbrales de alerta de cada zona. La clave nunca va en
+`config.json`: se carga desde el `.env` local con `get_api_key()` y, si
+falta, la app muestra un error claro indicando cómo crear el `.env` a partir
+de `.env.example`.
 
 ### Interfaces entre módulos
 
@@ -125,7 +129,7 @@ el módulo.
 
 | Módulo | Interfaz | Contrato |
 |---|---|---|
-| `config.py` | `VALID_ZONES`, `JSON_PATH`, `CSV_PATH` | Zonas válidas y rutas de datos; única fuente de verdad. |
+| `config.py` | `VALID_ZONES`, `JSON_PATH`, `CSV_PATH`, `load_config() -> dict`, `zone_names() -> list[str]`, `get_zone(name) -> dict`, `get_api_key() -> str`, `get_api_config() -> dict`, `ConfigError` | `VALID_ZONES` se lee de `config.json` en la raíz (zonas, ciudad, coordenadas, umbrales y URL base); si falta o es inválido, se usan las zonas por defecto. `get_api_key()` carga `OPENWEATHER_API_KEY` desde el `.env` local y lanza `ConfigError` con la solución si falta. `get_api_config()` devuelve el diccionario con `base_url` y `api_key` que espera el cliente API. |
 | `validations.py` | `validate_date(str) -> bool`, `validate_zone(str, list) -> bool`, `validate_temperature/humidity/wind/rain(valor) -> bool` | Devuelven `True`/`False`, nunca lanzan por un dato inválido. |
 | `storage.py` | `load_data(path) -> list[dict]`, `save_data(path, data) -> None`, `add_record(data, record) -> bool`, `filter_by_zone(data, zone=None) -> list[dict]` | `add_record` devuelve `False` si es duplicado (fecha+zona) y no modifica la lista. `save_data` escribe de forma atómica y deja copia `.bak`. |
 | `alerts.py` | `evaluate_alerts(temperature, wind, rain) -> list[str]`, `evaluate_record(record) -> list[str]`, `format_alert_block(alerts, zone=None) -> str` | Lista vacía = sin alertas; como máximo una alerta por variable, la de mayor nivel. |
@@ -162,7 +166,7 @@ Proyecto-2-app-clim-tica-python/
 │       ├── __init__.py
 │       ├── alerts.py          # Umbrales y evaluación de alertas
 │       ├── cli.py             # Interfaz de consola (registro campo a campo)
-│       ├── config.py          # Rutas y zonas válidas
+│       ├── config.py          # Configuración externa: config.json y .env
 │       ├── gui.py             # Interfaz gráfica Tkinter (mediciones y estadísticas)
 │       ├── stats.py           # Medias por día, semana, mes y año
 │       ├── storage.py         # Persistencia JSON, filtros y duplicados
@@ -176,12 +180,14 @@ Proyecto-2-app-clim-tica-python/
 ├── tests/                     # Pruebas unitarias con pytest
 │   ├── test_alerts.py
 │   ├── test_cli.py
+│   ├── test_config.py
 │   ├── test_storage.py
 │   └── test_validations.py
 ├── main.py                    # Lanzador compatible de la consola
 ├── pyproject.toml             # Paquete, entry points y configuración de pytest
 ├── render.yaml                # Despliegue de la web en Render (Gunicorn)
 ├── requirements.txt           # Dependencias externas del proyecto
+├── config.json                # Zonas, ciudad, coordenadas, umbrales y URL base
 ├── .env.example               # Plantilla de variables de entorno (sin secretos)
 ├── CHANGELOG.md               # Historial de cambios
 ├── CONTRIBUTING.md            # Flujo de trabajo del equipo

@@ -1,0 +1,75 @@
+{
+  "base_url": "https://api.openweathermap.org/data/2.5/weather",
+  "zones": [
+    {
+      "name": "Centro",
+      "city": "Madrid",
+      "latitude": 40.4169,
+      "longitude": -3.7035,
+      "thresholds": {
+        "temperature_yellow": 35.0,
+        "temperature_red": 40.0,
+        "wind_orange": 50.0,
+        "wind_red": 70.0,
+        "rain_yellow": 15.0,
+        "rain_red": 40.0
+      }
+    },
+    {
+      "name": "Norte",
+      "city": "Madrid",
+      "latitude": 40.472,
+      "longitude": -3.689,
+      "thresholds": {
+        "temperature_yellow": 35.0,
+        "temperature_red": 40.0,
+        "wind_orange": 50.0,
+        "wind_red": 70.0,
+        "rain_yellow": 15.0,
+        "rain_red": 40.0
+      }
+    },
+    {
+      "name": "Sur",
+      "city": "Madrid",
+      "latitude": 40.381,
+      "longitude": -3.705,
+      "thresholds": {
+        "temperature_yellow": 35.0,
+        "temperature_red": 40.0,
+        "wind_orange": 50.0,
+        "wind_red": 70.0,
+        "rain_yellow": 15.0,
+        "rain_red": 40.0
+      }
+    },
+    {
+      "name": "Este",
+      "city": "Madrid",
+      "latitude": 40.438,
+      "longitude": -3.615,
+      "thresholds": {
+        "temperature_yellow": 35.0,
+        "temperature_red": 40.0,
+        "wind_orange": 50.0,
+        "wind_red": 70.0,
+        "rain_yellow": 15.0,
+        "rain_red": 40.0
+      }
+    },
+    {
+      "name": "Oeste",
+      "city": "Madrid",
+      "latitude": 40.435,
+      "longitude": -3.732,
+      "thresholds": {
+        "temperature_yellow": 35.0,
+        "temperature_red": 40.0,
+        "wind_orange": 50.0,
+        "wind_red": 70.0,
+        "rain_yellow": 15.0,
+        "rain_red": 40.0
+      }
+    }
+  ]
+}
