@@ -6,6 +6,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ### Cambiado
 
+- Registro de mediciones en el menú CLI: cada campo se valida al
+  introducirlo, el error indica el campo y el formato o rango admitido, y solo
+  se vuelve a pedir ese campo. El aviso de registro correcto aparece únicamente
+  cuando la medición se ha guardado (`register_record()` devuelve `True`).
 - Reorganización del repositorio al patrón *src-layout* recomendado por la
   PyPA.
 - `validaciones.py` trasladado a `src/climegreen/validaciones.py` y
