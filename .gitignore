@@ -56,3 +56,8 @@ docs/
 **/ARCHITECTURE.md
 *AGENTS.md
 .gitattributes
+
+# Otras carpetas y archivos que no deberían versionarse
+.env
+.venv/
+.ipynb_checkpoints/

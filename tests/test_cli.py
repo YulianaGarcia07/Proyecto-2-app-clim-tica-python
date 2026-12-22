@@ -6,7 +6,7 @@ import pytest
 
 from climegreen import cli
 
-VALID_ANSWERS = ["01/01/2025", "Norte", "20", "50", "10", "0"]
+VALID_ANSWERS = ["01/01/2025", "2", "20", "50", "10", "0", "2"]
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def test_invalid_field_is_requested_again_keeping_valid_data(
 ):
     feed_input(
         monkeypatch,
-        ["01/01/2025", "Norte", "99", "abc", "20", "50", "10", "0"],
+        ["01/01/2025", "2", "99", "abc", "20", "50", "10", "0", "2"],
     )
 
     assert cli.register_record() is True
@@ -54,7 +54,7 @@ def test_invalid_field_is_requested_again_keeping_valid_data(
         (["2025-01-01", *VALID_ANSWERS], "Usa el formato DD/MM/YYYY"),
         (
             [VALID_ANSWERS[0], "Marte", *VALID_ANSWERS[1:]],
-            "Elige una de estas: Centro, Norte, Sur, Este, Oeste",
+            "introduce el número de la zona",
         ),
         ([*VALID_ANSWERS[:3], "120", *VALID_ANSWERS[3:]], "entre 0 y 100 %"),
         ([*VALID_ANSWERS[:4], "-5", *VALID_ANSWERS[4:]], "entre 0 y 150 km/h"),
@@ -71,7 +71,7 @@ def test_error_message_names_field_and_accepted_format(
 
 
 def test_number_accepts_comma_as_decimal_separator(monkeypatch, json_path):
-    feed_input(monkeypatch, ["01/01/2025", "Norte", "20,5", "50", "10", "0"])
+    feed_input(monkeypatch, ["01/01/2025", "2", "20,5", "50", "10", "0", "2"])
 
     assert cli.register_record() is True
     saved = json.loads(json_path.read_text(encoding="utf-8"))
