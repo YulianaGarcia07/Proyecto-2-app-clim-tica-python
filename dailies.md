@@ -87,6 +87,27 @@ La presentación final es el **21 de enero de 2027**. Ese día no se programan f
 ## Registro de dailies
 
 <!-- Añadir cada daily nueva justo debajo de esta línea, copiando la plantilla. -->
+
+## Daily — 2026-12-22
+
+**Sprint:** Sprint 1
+**Anota:** William
+**Tarjetas en curso hoy:** #29 (cierre de la mejora del registro CLI); siguientes del Sprint 1: #7, #8, #9
+
+- **Oscar:** ayer: selección de Open-Meteo como API y límites del plan gratuito de OpenWeatherMap documentados en la issue #4, ya cerrada. Realizar terminal puro y una version visual con una libreria para verlo mejor / hoy: revisión y aprobación del PR #34 / bloqueo: ninguno registrado
+- **Luisa:** ayer: opciones post-guardado `1) Registrar otra medición` y `2) Volver al menú principal`, con selección de zona por número, fusionadas en `develop` en el PR #40; también anotó la daily del 21 / hoy: aprobación y fusión del PR #41 en `develop` y cierre sin fusionar del PR #39 / bloqueo: ninguno registrado
+- **William:** ayer: prueba de APIs y de Pandas, fusión de los PR #32, #38 y #40 y apertura del PR #34 de validación del registro CLI / hoy: el PR #34 se sustituyó por el PR #41, ya fusionado en `develop`: cada campo se valida al introducirlo, el error indica qué campo corregir y qué formato o rango se admite, se vuelve a pedir solo ese campo y el aviso de registro correcto aparece únicamente si la medición se ha guardado (`python -m pytest -q`: 31 passed) / bloqueo: ninguno registrado
+- **Roberto:** ayer: interfaz y apertura del PR #39 (`develop` → `main`) / hoy: el PR #39 quedó cerrado sin fusionar / bloqueo: ninguno registrado
+- **Karen:** ayer: administración de GitHub y del tablero, prueba de APIs, sincronización de `develop` con `main` en el PR #38 y cierre sin fusionar del PR #35 por conflicto en `dailies.md` / hoy: unión de `develop` en la rama del PR #34 y resolución del conflicto en `src/climegreen/cli.py` / bloqueo: ninguno registrado
+
+**Parking lot:**
+- Issue #29: en `develop` ya están la selección de zona por número, la validación campo a campo y las opciones post-guardado, pero en la issue siguen sin marcar los criterios de Oscar (selección de zona) y de Karen (opción post-guardado inválida). Queda verificarlos, marcarlos y decidir el cierre de la issue.
+- No abrir PR de `develop` a `main` sin revisar antes el conflicto de `dailies.md` que ya apareció en el PR #35; el PR #39 también quedó cerrado sin fusionar.
+
+**Acuerdos de hoy:**
+- La mejora del registro de mediciones del menú CLI queda integrada en `develop` con los PR #40 y #41.
+- Siguientes tarjetas del Sprint 1: #7 configuración externa (`config.json` y `.env`), #8 cliente API y #9 normalización de la respuesta de la API.
+
 ## Daily — 17-12-2026
 
 **Sprint:** Sprint 0
@@ -153,3 +174,12 @@ Crear tablero, campos, etiquetas y milestones #3
 
 **Acuerdos de hoy:**
 - Issue #29: repartición de las tareas del Sprint 1 correspondientes a mejorar el registro de mediciones en el menú CLI.
+
+**Cierre del día (actualizado el 2026-12-22):**
+- Issues #2 (verificar instalación, tests y app en los 5 equipos) y #4 (probar OpenWeatherMap/AEMET y guardar respuesta de ejemplo sin clave) cerradas como completadas.
+- PR #32 fusionado en `develop`: dailies del Sprint 0.
+- PR #37 fusionado en `main`: daily del 2026-12-21.
+- PR #35 (`develop` → `main`) cerrado sin fusionar por conflicto en `dailies.md`; sustituido por el PR #38, que sincronizó `develop` con `main` tras el PR #33 conservando las dailies del 17, 18 y 21, y quedó fusionado en `develop`.
+- PR #40 fusionado en `develop`: selección de zona por número y opciones post-guardado `1) Registrar otra medición` y `2) Volver al menú principal` (criterios de Luisa de la issue #29).
+- PR #34 abierto: validación campo a campo del registro CLI (criterios de William de la issue #29); quedó pendiente de resolver el conflicto con `develop`.
+- PR #39 abierto (`develop` → `main`, Roberto); quedó pendiente de revisión.
