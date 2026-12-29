@@ -122,3 +122,42 @@ def test_zones_in_the_same_city_reuse_one_api_call(tmp_path):
 
     assert summary["saved"] == 2
     assert calls == ["Madrid"]
+
+
+def test_normal_automatic_data_shows_no_alerts(tmp_path, capsys):
+    summary = run_automatic_ingestion(
+        zones=[ZONES[0]],
+        api_config=API_CONFIG,
+        json_path=tmp_path / "datos.json",
+        fetch_func=lambda _city, _config: {
+            "main": {"temp": 12.0, "humidity": 60.0},
+            "wind": {"speed": 5.0},
+            "rain": {"1h": 0.0},
+        },
+        normalize_func=fake_normalize,
+    )
+
+    assert summary == {"saved": 1, "duplicates": 0, "errors": 0}
+    output = capsys.readouterr().out
+    assert "Sin alertas meteorológicas activadas." in output
+    assert "ALERTA" not in output
+
+
+def test_duplicate_automatic_data_still_shows_alerts(tmp_path, capsys):
+    kwargs = {
+        "zones": [ZONES[0]],
+        "api_config": API_CONFIG,
+        "json_path": tmp_path / "datos.json",
+        "fetch_func": lambda _city, _config: payload(temperature=41.0),
+        "normalize_func": fake_normalize,
+    }
+
+    run_automatic_ingestion(**kwargs)
+    capsys.readouterr()
+    summary = run_automatic_ingestion(**kwargs)
+
+    assert summary == {"saved": 0, "duplicates": 1, "errors": 0}
+    output = capsys.readouterr().out
+    assert "duplicado" in output
+    assert "ALERTA ROJA POR CALOR EXTREMO" in output
+    assert "Lluvia: sin dato" in output

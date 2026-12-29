@@ -4,7 +4,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from .alerts import evaluate_alerts, format_alert_block
+from .alerts import evaluate_record, format_alert_block
 from .api_client import fetch_weather
 from .config import JSON_PATH, ConfigError, get_api_config
 from .storage import save_record
@@ -29,16 +29,19 @@ def _load_normalize_function() -> NormalizeFunction:
 
 
 def _alerts_for_record(record: Record) -> list[str]:
-    """Evaluate alerts without inventing a rain value when it is missing."""
-    rain = record.get("rain")
-    alerts = evaluate_alerts(
-        temperature=float(record["temperature"]),
-        wind=float(record["wind"]),
-        rain=float(rain) if rain is not None else 0.0,
-    )
-    if rain is None:
+    """Evaluate an automatic record with the same rules as a manual one."""
+    alerts = evaluate_record(record)
+    if record.get("rain") is None:
         alerts.append("Lluvia: sin dato de OpenWeather.")
     return alerts
+
+
+def _print_alerts(record: Record, zone_name: str, print_func: PrintFunction) -> None:
+    """Show the alerts for one automatic record, saved or duplicate."""
+    try:
+        print_func(format_alert_block(_alerts_for_record(record), zone=zone_name))
+    except (KeyError, TypeError, ValueError) as error:
+        print_func(f"{zone_name}: no se pudieron evaluar las alertas ({error}).")
 
 
 def run_automatic_ingestion(
@@ -100,16 +103,12 @@ def run_automatic_ingestion(
                 f"{zone_name}: duplicado, ya existía un registro automático "
                 "para esa fecha y zona."
             )
+            _print_alerts(record, zone_name, print_func)
             continue
 
         summary["saved"] += 1
         print_func(f"{zone_name}: registro guardado correctamente.")
-        try:
-            print_func(
-                format_alert_block(_alerts_for_record(record), zone=zone_name)
-            )
-        except (KeyError, TypeError, ValueError) as error:
-            print_func(f"{zone_name}: no se pudieron evaluar las alertas ({error}).")
+        _print_alerts(record, zone_name, print_func)
 
     print_func(_format_summary(summary))
     return summary
