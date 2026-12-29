@@ -101,3 +101,18 @@ def test_success_message_not_shown_for_duplicate(monkeypatch, json_path, capsys)
     output = capsys.readouterr().out
     assert "guardado correctamente" not in output
     assert "Ya existe un registro" in output
+
+
+def test_menu_option_3_runs_automatic_ingestion(monkeypatch, capsys):
+    calls = []
+    monkeypatch.setattr(
+        cli, "run_automatic_ingestion", lambda: calls.append(True)
+    )
+    feed_input(monkeypatch, ["3", "4"])
+
+    cli.run_console()
+
+    assert calls == [True]
+    output = capsys.readouterr().out
+    assert "3) Ingesta automática" in output
+    assert "4) Salir" in output
