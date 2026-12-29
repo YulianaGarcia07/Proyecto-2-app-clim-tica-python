@@ -12,6 +12,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   ahí y carga `OPENWEATHER_API_KEY` desde el `.env` local con
   `get_api_key()`, con error claro si falta. Tests nuevos en
   `tests/test_config.py`.
+- Normalización de la respuesta de OpenWeatherMap (tarea #9): nuevo
+  módulo `normalization.py` con `normalize_weather(payload, zone_name)`,
+  que convierte el JSON de la API al esquema interno (fecha ISO en hora
+  local, viento de m/s a km/h, lluvia ausente como `None` y `source`
+  `openweather`), con error claro si falta un campo obligatorio. Tests
+  nuevos en `tests/test_normalization.py`.
   
 ### Cambiado
 
