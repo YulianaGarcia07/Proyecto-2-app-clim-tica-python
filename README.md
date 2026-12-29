@@ -138,6 +138,7 @@ el módulo.
 | `storage.py` | `load_data(path) -> list[dict]`, `save_data(path, data) -> None`, `add_record(data, record) -> bool`, `save_record(path, record) -> bool`, `filter_by_zone(data, zone=None) -> list[dict]` | `add_record` y `save_record` devuelven `False` si es duplicado (fecha+zona+fuente) y no modifican la lista ni el fichero. `save_record` añade al histórico sin borrarlo y no sobrescribe un JSON corrupto. `save_data` escribe de forma atómica y deja copia `.bak`. |
 | `alerts.py` | `evaluate_alerts(temperature, wind, rain) -> list[str]`, `evaluate_record(record) -> list[str]`, `format_alert_block(alerts, zone=None) -> str` | Lista vacía = sin alertas; como máximo una alerta por variable, la de mayor nivel. |
 | `stats.py` | `calculate_averages(records, period, zone=None) -> dict`, `print_averages(averages) -> None` | `period` ∈ `daily`, `weekly`, `monthly`, `yearly`; medias redondeadas a 2 decimales con `count` de registros; los registros inválidos se excluyen. |
+| `ingestion.py` | `run_automatic_ingestion(...) -> dict` | Recorre las zonas de `config.json`, pide datos a OpenWeather, normaliza con `normalize_weather(payload, zone_name)`, guarda sin duplicados, muestra alertas y devuelve el resumen de guardados, duplicados y errores. Un fallo en una zona no detiene las demás. |
 | `cli.py` / `gui.py` / `web.py` | `run_console()`, `launch_app()`, `create_app() -> Flask` / `run_web()` | Puntos de entrada `climegreen`, `climegreen-gui` y `climegreen-web`. Las tres interfaces consumen los mismos módulos; ninguna duplica validación, alertas ni persistencia. |
 
 ### Origen, atribución y qué se reutiliza
@@ -172,6 +173,7 @@ Proyecto-2-app-clim-tica-python/
 │       ├── cli.py             # Interfaz de consola (registro campo a campo)
 │       ├── config.py          # Configuración externa: config.json y .env
 │       ├── gui.py             # Interfaz gráfica Tkinter (mediciones y estadísticas)
+│       ├── ingestion.py       # Ingesta automática por zonas con resumen
 │       ├── stats.py           # Medias por día, semana, mes y año
 │       ├── storage.py         # Persistencia JSON, filtros y duplicados
 │       ├── validations.py     # Validación de fecha, zona y rangos numéricos
@@ -185,6 +187,7 @@ Proyecto-2-app-clim-tica-python/
 │   ├── test_alerts.py
 │   ├── test_cli.py
 │   ├── test_config.py
+│   ├── test_ingestion.py
 │   ├── test_storage.py
 │   └── test_validations.py
 ├── main.py                    # Lanzador compatible de la consola
@@ -405,7 +408,8 @@ Antes del primer uso, genera el histórico inicial si aún no existe (ver
 |:------:|---|
 | **1** — Registrar medición | Solicita fecha (`DD/MM/AAAA`), zona (selector numerado), temperatura (°C), humedad (%), viento (km/h) y lluvia (mm). Cada dato se valida al introducirlo: si es inválido, el error indica el campo y el formato o rango admitido, y se vuelve a pedir solo ese campo. Los decimales admiten coma o punto. Si la fecha y zona ya existen, o si falla la escritura, se informa de que no se ha guardado; el aviso de éxito solo aparece tras persistir. Al guardar, muestra las alertas activadas y ofrece **1) Registrar otra medición** o **2) Volver al menú principal**. |
 | **2** — Consultar por zona | Lista las mediciones de una zona (Centro, Norte, Sur, Este u Oeste), o todo el histórico si se deja vacío, con su estado de alerta. |
-| **3** — Salir | Cierra la aplicación. También se sale con `Ctrl+C`. |
+| **3** — Ingesta automática | Recorre las zonas configuradas, pide los datos a OpenWeather, los normaliza y guarda sin duplicar, muestra las alertas y termina con un resumen de guardados, duplicados y errores. Si una zona falla, continúa con las demás. |
+| **4** — Salir | Cierra la aplicación. También se sale con `Ctrl+C`. |
 
 ### Interfaz gráfica (Tkinter)
 
@@ -432,8 +436,9 @@ Antes del primer uso, genera el histórico inicial si aún no existe (ver
 === CLIMEGREEN ===
 1) Registrar medición
 2) Consultar por zona
-3) Salir
-Selecciona una opción (1-3): 1
+3) Ingesta automática
+4) Salir
+Selecciona una opción (1-4): 1
 
 --- Nuevo registro de medición ---
 Fecha (DD/MM/YYYY): 25/11/2026

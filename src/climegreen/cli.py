@@ -7,6 +7,7 @@ from typing import Any
 
 from .alerts import evaluate_record, format_alert_block
 from .config import JSON_PATH, VALID_ZONES
+from .ingestion import run_automatic_ingestion
 from .storage import add_record, filter_by_zone, load_data, save_data
 from .validations import (
     validate_date,
@@ -181,9 +182,10 @@ def run_console() -> None:
         print("\n=== CLIMEGREEN ===")
         print("1) Registrar medición")
         print("2) Consultar por zona")
-        print("3) Salir")
+        print("3) Ingesta automática")
+        print("4) Salir")
         try:
-            option = input("Selecciona una opción (1-3): ").strip()
+            option = input("Selecciona una opción (1-4): ").strip()
         except (KeyboardInterrupt, EOFError):
             print("\nHasta pronto.")
             return
@@ -192,6 +194,8 @@ def run_console() -> None:
         elif option == "2":
             show_records()
         elif option == "3":
+            run_automatic_ingestion()
+        elif option == "4":
             print("Hasta pronto.")
             return
         else:
