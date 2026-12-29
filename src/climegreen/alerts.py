@@ -28,12 +28,25 @@ RULES_BY_VARIABLE: dict[str, tuple[tuple[float, str, str, str], ...]] = {
 }
 
 
-def evaluate_alerts(temperature: float, wind: float, rain: float) -> list[str]:
-    """Return the highest active alert for each climate variable."""
-    values = {"temperature": temperature, "wind": wind, "rain": rain}
+def evaluate_alerts(
+    temperature: float, wind: float, rain: float | None
+) -> list[str]:
+    """Return the highest active alert for each climate variable.
+
+    ``rain=None`` means OpenWeather did not report rain. In that case the
+    rain rule is skipped instead of inventing a zero or raising an error;
+    temperature and wind are still evaluated with the usual thresholds.
+    """
+    values: dict[str, float | None] = {
+        "temperature": temperature,
+        "wind": wind,
+        "rain": rain,
+    }
     alerts: list[str] = []
     for variable, rules in RULES_BY_VARIABLE.items():
         value = values[variable]
+        if value is None:
+            continue
         for threshold, level, reason, unit in rules:
             if value >= threshold:
                 alerts.append(
@@ -45,11 +58,17 @@ def evaluate_alerts(temperature: float, wind: float, rain: float) -> list[str]:
 
 
 def evaluate_record(record: dict[str, Any]) -> list[str]:
-    """Evaluate alerts from an English-keyed climate record."""
+    """Evaluate alerts from a manual or automatic climate record.
+
+    Automatic OpenWeather records may carry ``rain=None`` when the API does
+    not report rain; that value is passed through so the rain rule is
+    skipped without breaking the evaluation.
+    """
+    rain = record.get("rain")
     return evaluate_alerts(
         temperature=float(record["temperature"]),
         wind=float(record["wind"]),
-        rain=float(record["rain"]),
+        rain=float(rain) if rain is not None else None,
     )
 
 

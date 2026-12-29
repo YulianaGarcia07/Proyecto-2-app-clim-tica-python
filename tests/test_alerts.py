@@ -86,3 +86,56 @@ def test_format_alert_block_with_and_without_alerts() -> None:
     output = format_alert_block(["ALERTA NARANJA POR VIENTO"], zone="Centro")
     assert "Protocolos activados en Centro:" in output
     assert "ALERTA NARANJA POR VIENTO" in output
+
+
+def test_automatic_record_with_extreme_values_activates_alerts() -> None:
+    record = {
+        "date": "2026-07-15",
+        "zone": "Centro",
+        "temperature": 41.0,
+        "humidity": 20.0,
+        "wind": 72.0,
+        "rain": 45.0,
+        "source": "openweather",
+    }
+
+    alerts = evaluate_record(record)
+
+    assert len(alerts) == 3
+    assert "CALOR EXTREMO" in alerts[0]
+    assert "VIENTO FUERTE" in alerts[1]
+    assert "LLUVIA TORRENCIAL" in alerts[2]
+
+
+def test_automatic_record_with_normal_values_has_no_alerts() -> None:
+    record = {
+        "date": "2026-12-29",
+        "zone": "Centro",
+        "temperature": 12.0,
+        "humidity": 60.0,
+        "wind": 18.0,
+        "rain": 0.0,
+        "source": "openweather",
+    }
+
+    assert evaluate_record(record) == []
+
+
+def test_automatic_record_with_rain_none_does_not_break() -> None:
+    record = {
+        "date": "2026-12-29",
+        "zone": "Centro",
+        "temperature": 36.0,
+        "humidity": 40.0,
+        "wind": 55.0,
+        "rain": None,
+        "source": "openweather",
+    }
+
+    alerts = evaluate_record(record)
+
+    assert alerts == [
+        "ALERTA AMARILLA POR CALOR (36.0 °C >= 35 °C)",
+        "ALERTA NARANJA POR VIENTO (55.0 km/h >= 50 km/h)",
+    ]
+    assert evaluate_alerts(12.0, 18.0, None) == []
