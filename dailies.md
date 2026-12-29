@@ -62,6 +62,7 @@ Horas totales estimadas: 29 h (tarjetas #7 a #16).
 |---|---:|---|
 | Inicio | 29 |  |
 | 2026-12-21 |  |  |
+| 2026-12-29 | 2 | Solo queda la #16: demo, release v0.1.0 y retrospectiva |
 | 2027-01-04 |  | Reunión de vacaciones, 3 h |
 | 2027-01-05 |  | Reunión de vacaciones, 3 h |
 | 2027-01-12 |  |  |
@@ -87,6 +88,32 @@ La presentación final es el **21 de enero de 2027**. Ese día no se programan f
 ## Registro de dailies
 
 <!-- Añadir cada daily nueva justo debajo de esta línea, copiando la plantilla. -->
+
+## Daily — 2026-12-29
+
+**Sprint:** Sprint 1
+**Anota:** William
+**Tarjetas en curso hoy:** #9, #11, #12, #13, #14 y #15 cerradas hoy; del Sprint 1 solo queda la #16
+
+- **Oscar:** hoy: sin actividad registrada en GitHub / bloqueo: ninguno registrado
+- **Luisa:** hoy: PR #52 fusionado en `develop` con la opción de menú «Ingesta automática» (recorre las zonas de `config.json`, normaliza, guarda sin duplicados y muestra alertas) y PR #53 fusionado con las alertas sobre el dato automático, también en registros duplicados. Aprobó y fusionó los PR #48, #50, #54 y #55 / bloqueo: ninguno registrado
+- **William:** hoy: PR #48 fusionado en `develop` con la normalización de la respuesta de OpenWeatherMap al esquema interno (`normalize_weather`: fecha ISO en hora local, viento de m/s a km/h, lluvia ausente como `None` y `source` `openweather`) y PR #55 fusionado con los reintentos con pausa y la caché sin conexión de la #13. Fusionó el PR #52 de Luisa / bloqueo: ninguno registrado
+- **Roberto:** hoy: sin actividad registrada en GitHub / bloqueo: ninguno registrado
+- **Karen:** hoy: PR #50 fusionado en `develop` con el logging de cada petición HTTP en `logs/api.log`, sin registrar nunca la clave ni la URL completa, y PR #54 fusionado con los tests con mock del cliente y la normalización sin internet. Fusionó los PR #47 y #53 / bloqueo: ninguno registrado
+
+**Cierre del día:**
+- PR #47 fusionado en `develop`: cierre de la daily del 2026-12-22.
+- Issues #9, #11, #12, #13, #14 y #15 cerradas como completadas, con sus PR #48, #50, #52, #55, #53 y #54 fusionados en `develop`.
+- La ingesta automática ya funciona de extremo a extremo: petición con reintentos, normalización, guardado sin duplicados, alertas y caché con el histórico si OpenWeather no responde.
+- Suite completa en verde: `python -m pytest -q`: 79 passed, 6 subtests passed.
+- Sin PR abiertos al cierre del día.
+
+**Parking lot:**
+- Ojo al crear PR: la base debe ser `develop`, no `main`. El PR #55 se creó por error contra `main` y se corrigió cambiando la base desde el botón Edit del propio PR, sin cerrar ni rehacer nada.
+
+**Acuerdos de hoy:**
+- Del Sprint 1 solo queda la #16: demo, release v0.1.0 y retrospectiva (Oscar + Roberto).
+- Comentarios y docstrings del código en español en los módulos que se vayan tocando.
 
 ## Daily — 2026-12-22
 
