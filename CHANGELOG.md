@@ -18,6 +18,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   local, viento de m/s a km/h, lluvia ausente como `None` y `source`
   `openweather`), con error claro si falta un campo obligatorio. Tests
   nuevos en `tests/test_normalization.py`.
+- Reintentos y modo sin conexión (tarea #13): `fetch_weather` reintenta
+  máximo dos veces con pausa creciente (1 y 2 s) ante timeout o error
+  temporal (429/5xx), sin reintentar 401/403/404 ni la falta de
+  conexión. Si OpenWeather no responde, la ingesta automática avisa y
+  sigue trabajando con el último registro guardado de cada zona desde
+  el JSON histórico como caché, contándolo en el resumen. Comentarios y
+  docstrings de los módulos tocados en español. Tests nuevos en
+  `tests/test_api_client.py` y `tests/test_ingestion.py`.
   
 ### Cambiado
 

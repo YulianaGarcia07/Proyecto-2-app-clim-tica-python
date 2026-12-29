@@ -13,7 +13,8 @@ class FetchWeatherTests(unittest.TestCase):
 
     def setUp(self) -> None:
         """Prepara una configuración de prueba sin claves reales."""
-        self.config = {"api_key": "test-key"}
+        # Pausas a cero: los reintentos se prueban sin esperar de verdad.
+        self.config = {"api_key": "test-key", "retry_delays": (0.0, 0.0)}
 
     @patch("climegreen.api_client.requests.get")
     def test_returns_raw_json_on_200(self, mock_get: Mock) -> None:
@@ -76,6 +77,75 @@ class FetchWeatherTests(unittest.TestCase):
         """Un error de red se convierte en WeatherAPIError."""
         with self.assertRaises(WeatherAPIError):
             fetch_weather("Madrid", self.config)
+
+    @patch("climegreen.api_client.requests.get")
+    def test_retries_temporary_error_then_succeeds(
+        self,
+        mock_get: Mock,
+    ) -> None:
+        """Un 500 seguido de un 200 devuelve el JSON al segundo intento."""
+        payload = {"name": "Madrid", "main": {"temp": 20.5}}
+        ok = Mock(status_code=200)
+        ok.json.return_value = payload
+        mock_get.side_effect = [Mock(status_code=500), ok]
+
+        self.assertEqual(fetch_weather("Madrid", self.config), payload)
+        self.assertEqual(mock_get.call_count, 2)
+
+    @patch("climegreen.api_client.requests.get")
+    def test_retries_are_limited_to_two(
+        self,
+        mock_get: Mock,
+    ) -> None:
+        """Un 429 persistente se intenta tres veces y luego da error."""
+        mock_get.return_value = Mock(status_code=429)
+
+        with self.assertRaises(WeatherAPIError) as context:
+            fetch_weather("Madrid", self.config)
+
+        self.assertEqual(context.exception.status_code, 429)
+        self.assertEqual(mock_get.call_count, 3)
+
+    @patch("climegreen.api_client.requests.get")
+    def test_timeout_is_retried(
+        self,
+        mock_get: Mock,
+    ) -> None:
+        """Un timeout seguido de un 200 devuelve el JSON."""
+        payload = {"name": "Madrid", "main": {"temp": 20.5}}
+        ok = Mock(status_code=200)
+        ok.json.return_value = payload
+        mock_get.side_effect = [requests.Timeout(), ok]
+
+        self.assertEqual(fetch_weather("Madrid", self.config), payload)
+        self.assertEqual(mock_get.call_count, 2)
+
+    @patch("climegreen.api_client.requests.get")
+    def test_invalid_key_is_not_retried(
+        self,
+        mock_get: Mock,
+    ) -> None:
+        """Un 401 no se reintenta: la clave no se arregla sola."""
+        mock_get.return_value = Mock(status_code=401)
+
+        with self.assertRaises(WeatherAPIError):
+            fetch_weather("Madrid", self.config)
+
+        self.assertEqual(mock_get.call_count, 1)
+
+    @patch(
+        "climegreen.api_client.requests.get",
+        side_effect=requests.ConnectionError,
+    )
+    def test_network_error_is_not_retried(
+        self,
+        mock_get: Mock,
+    ) -> None:
+        """Sin conexión no se reintenta; se avisa y se usa la caché."""
+        with self.assertRaises(WeatherAPIError):
+            fetch_weather("Madrid", self.config)
+
+        self.assertEqual(mock_get.call_count, 1)
 
 
 if __name__ == "__main__":

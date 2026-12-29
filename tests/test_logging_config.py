@@ -43,7 +43,7 @@ class LoggingConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = fetch_weather(
                 "Madrid",
-                {"api_key": "clave-secreta", "log_dir": tmp},
+                {"api_key": "clave-secreta", "log_dir": tmp, "retry_delays": (0.0, 0.0)},
             )
             content = (Path(tmp) / "api.log").read_text(encoding="utf-8")
 
@@ -62,7 +62,7 @@ class LoggingConfigTests(unittest.TestCase):
             with self.assertRaises(WeatherAPIError):
                 fetch_weather(
                     "Madrid",
-                    {"api_key": "clave-secreta", "log_dir": tmp},
+                    {"api_key": "clave-secreta", "log_dir": tmp, "retry_delays": (0.0, 0.0)},
                 )
             content = (Path(tmp) / "api.log").read_text(encoding="utf-8")
 
@@ -82,7 +82,7 @@ class LoggingConfigTests(unittest.TestCase):
             with self.assertRaises(WeatherAPIError):
                 fetch_weather(
                     "Madrid",
-                    {"api_key": "clave-secreta", "log_dir": tmp},
+                    {"api_key": "clave-secreta", "log_dir": tmp, "retry_delays": (0.0, 0.0)},
                 )
             content = (Path(tmp) / "api.log").read_text(encoding="utf-8")
 

@@ -1,4 +1,4 @@
-"""Tests for the automatic ingestion menu flow."""
+"""Tests del flujo de ingesta automática del menú."""
 
 import json
 
@@ -14,7 +14,7 @@ API_CONFIG = {"api_key": "test-key", "base_url": "https://example.test/weather"}
 
 
 def fake_normalize(payload, zone_name):
-    """Build the record William's normalize_weather will return."""
+    """Construye el registro que devuelve normalize_weather."""
     return {
         "date": "2026-12-29",
         "zone": zone_name,
@@ -49,7 +49,7 @@ def test_one_zone_is_ingested_end_to_end(tmp_path, capsys):
         normalize_func=fake_normalize,
     )
 
-    assert summary == {"saved": 1, "duplicates": 0, "errors": 0}
+    assert summary == {"saved": 1, "duplicates": 0, "cached": 0, "errors": 0}
     assert calls == [("Madrid", API_CONFIG)]
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved[0]["zone"] == "Centro"
@@ -59,7 +59,7 @@ def test_one_zone_is_ingested_end_to_end(tmp_path, capsys):
     assert "Centro: registro guardado correctamente" in output
     assert "ALERTA AMARILLA" in output
     assert "Lluvia: sin dato" in output
-    assert "1 guardados, 0 duplicados, 0 errores" in output
+    assert "1 guardados, 0 duplicados, 0 desde caché, 0 errores" in output
 
 
 def test_failure_in_one_zone_does_not_stop_the_others(tmp_path, capsys):
@@ -78,12 +78,12 @@ def test_failure_in_one_zone_does_not_stop_the_others(tmp_path, capsys):
         normalize_func=fake_normalize,
     )
 
-    assert summary == {"saved": 2, "duplicates": 0, "errors": 1}
+    assert summary == {"saved": 2, "duplicates": 0, "cached": 0, "errors": 1}
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert [record["zone"] for record in saved] == ["Centro", "Norte"]
     output = capsys.readouterr().out
-    assert "Sur: error" in output
-    assert "2 guardados, 0 duplicados, 1 errores" in output
+    assert "Sur: no se pudo contactar con OpenWeather" in output
+    assert "2 guardados, 0 duplicados, 0 desde caché, 1 errores" in output
 
 
 def test_second_ingestion_counts_duplicates(tmp_path, capsys):
@@ -100,9 +100,9 @@ def test_second_ingestion_counts_duplicates(tmp_path, capsys):
     capsys.readouterr()
     summary = run_automatic_ingestion(**kwargs)
 
-    assert summary == {"saved": 0, "duplicates": 1, "errors": 0}
+    assert summary == {"saved": 0, "duplicates": 1, "cached": 0, "errors": 0}
     assert len(json.loads(path.read_text(encoding="utf-8"))) == 1
-    assert "0 guardados, 1 duplicados, 0 errores" in capsys.readouterr().out
+    assert "0 guardados, 1 duplicados, 0 desde caché, 0 errores" in capsys.readouterr().out
 
 
 def test_zones_in_the_same_city_reuse_one_api_call(tmp_path):
@@ -137,7 +137,7 @@ def test_normal_automatic_data_shows_no_alerts(tmp_path, capsys):
         normalize_func=fake_normalize,
     )
 
-    assert summary == {"saved": 1, "duplicates": 0, "errors": 0}
+    assert summary == {"saved": 1, "duplicates": 0, "cached": 0, "errors": 0}
     output = capsys.readouterr().out
     assert "Sin alertas meteorológicas activadas." in output
     assert "ALERTA" not in output
@@ -156,8 +156,90 @@ def test_duplicate_automatic_data_still_shows_alerts(tmp_path, capsys):
     capsys.readouterr()
     summary = run_automatic_ingestion(**kwargs)
 
-    assert summary == {"saved": 0, "duplicates": 1, "errors": 0}
+    assert summary == {"saved": 0, "duplicates": 1, "cached": 0, "errors": 0}
     output = capsys.readouterr().out
     assert "duplicado" in output
     assert "ALERTA ROJA POR CALOR EXTREMO" in output
     assert "Lluvia: sin dato" in output
+
+
+def test_offline_uses_latest_cached_record(tmp_path, capsys):
+    path = tmp_path / "datos.json"
+    history = [
+        {
+            "date": "2026-12-17",
+            "zone": "Centro",
+            "temperature": 8.0,
+            "humidity": 80.0,
+            "wind": 10.0,
+            "rain": 0.0,
+            "source": "openweather",
+        },
+        {
+            "date": "2026-12-18",
+            "zone": "Centro",
+            "temperature": 9.39,
+            "humidity": 91.0,
+            "wind": 25.92,
+            "rain": None,
+            "source": "openweather",
+        },
+    ]
+    path.write_text(json.dumps(history), encoding="utf-8")
+
+    def fake_fetch(city, _config):
+        raise WeatherAPIError("No se pudo conectar con OpenWeather.")
+
+    summary = run_automatic_ingestion(
+        zones=[ZONES[0]],
+        api_config=API_CONFIG,
+        json_path=path,
+        fetch_func=fake_fetch,
+        normalize_func=fake_normalize,
+    )
+
+    assert summary == {"saved": 0, "duplicates": 0, "cached": 1, "errors": 0}
+    output = capsys.readouterr().out
+    assert "Se usa como caché el último registro guardado, del 2026-12-18" in output
+    assert "1 desde caché" in output
+    # La caché no escribe nada nuevo en el histórico.
+    assert json.loads(path.read_text(encoding="utf-8")) == history
+
+
+def test_offline_without_cache_reports_clear_error(tmp_path, capsys):
+    path = tmp_path / "datos.json"
+
+    def fake_fetch(city, _config):
+        raise WeatherAPIError("No se pudo conectar con OpenWeather.")
+
+    summary = run_automatic_ingestion(
+        zones=[ZONES[0]],
+        api_config=API_CONFIG,
+        json_path=path,
+        fetch_func=fake_fetch,
+        normalize_func=fake_normalize,
+    )
+
+    assert summary == {"saved": 0, "duplicates": 0, "cached": 0, "errors": 1}
+    output = capsys.readouterr().out
+    assert "no hay registros guardados de esta zona" in output
+
+
+def test_failed_city_is_not_called_again_for_other_zones(tmp_path):
+    path = tmp_path / "datos.json"
+    calls = []
+
+    def fake_fetch(city, _config):
+        calls.append(city)
+        raise WeatherAPIError("No se pudo conectar con OpenWeather.")
+
+    summary = run_automatic_ingestion(
+        zones=ZONES[:2],
+        api_config=API_CONFIG,
+        json_path=path,
+        fetch_func=fake_fetch,
+        normalize_func=fake_normalize,
+    )
+
+    assert calls == ["Madrid"]
+    assert summary["errors"] == 2
