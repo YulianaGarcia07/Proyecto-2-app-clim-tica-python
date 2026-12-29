@@ -1,9 +1,13 @@
 """Cliente HTTP para consultar datos meteorológicos en OpenWeather."""
 
+import time
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import requests
+
+from climegreen.logging_config import log_api_request
 
 
 REQUEST_TIMEOUT_SECONDS = 10.0
@@ -50,6 +54,7 @@ def fetch_weather(
         raise WeatherAPIError("Falta la clave de OpenWeather.")
 
     base_url = str(config.get("base_url") or DEFAULT_BASE_URL)
+    log_dir = Path(str(config.get("log_dir") or "logs"))
 
     params = {
         "q": zone,
@@ -62,6 +67,7 @@ def fetch_weather(
         "Accept": "application/json",
     }
 
+    start = time.perf_counter()
     try:
         response = requests.get(
             base_url,
@@ -70,29 +76,70 @@ def fetch_weather(
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
     except requests.Timeout as exc:
+        log_api_request(
+            zone,
+            None,
+            time.perf_counter() - start,
+            False,
+            error="timeout",
+            log_dir=log_dir,
+        )
         raise WeatherAPIError(
             "OpenWeather tardó demasiado en responder."
         ) from exc
     except requests.RequestException as exc:
+        log_api_request(
+            zone,
+            None,
+            time.perf_counter() - start,
+            False,
+            error="error_de_red",
+            log_dir=log_dir,
+        )
         raise WeatherAPIError(
             "No se pudo conectar con OpenWeather."
         ) from exc
+
+    latency = time.perf_counter() - start
 
     if response.status_code == 200:
         try:
             data = response.json()
         except ValueError as exc:
+            log_api_request(
+                zone,
+                response.status_code,
+                latency,
+                False,
+                error="respuesta_no_valida",
+                log_dir=log_dir,
+            )
             raise WeatherAPIError(
                 "OpenWeather devolvió una respuesta no válida.",
                 status_code=200,
             ) from exc
 
         if not isinstance(data, dict):
+            log_api_request(
+                zone,
+                response.status_code,
+                latency,
+                False,
+                error="formato_inesperado",
+                log_dir=log_dir,
+            )
             raise WeatherAPIError(
                 "OpenWeather devolvió un formato inesperado.",
                 status_code=200,
             )
 
+        log_api_request(
+            zone,
+            response.status_code,
+            latency,
+            True,
+            log_dir=log_dir,
+        )
         return data
 
     messages = {
@@ -109,4 +156,12 @@ def fetch_weather(
     else:
         message = "OpenWeather devolvió un error inesperado."
 
+    log_api_request(
+        zone,
+        response.status_code,
+        latency,
+        False,
+        error="error_http",
+        log_dir=log_dir,
+    )
     raise WeatherAPIError(message, status_code=response.status_code)

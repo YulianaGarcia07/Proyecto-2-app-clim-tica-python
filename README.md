@@ -134,6 +134,7 @@ el módulo.
 | Módulo | Interfaz | Contrato |
 |---|---|---|
 | `config.py` | `VALID_ZONES`, `JSON_PATH`, `CSV_PATH`, `load_config() -> dict`, `zone_names() -> list[str]`, `get_zone(name) -> dict`, `get_api_key() -> str`, `get_api_config() -> dict`, `ConfigError` | `VALID_ZONES` se lee de `config.json` en la raíz (zonas, ciudad, coordenadas, umbrales y URL base); si falta o es inválido, se usan las zonas por defecto. `get_api_key()` carga `OPENWEATHER_API_KEY` desde el `.env` local y lanza `ConfigError` con la solución si falta. `get_api_config()` devuelve el diccionario con `base_url` y `api_key` que espera el cliente API. |
+| `logging_config.py` | `log_api_request(zone, status, latency, ok, error=None, log_dir="logs") -> Path` | Añade una línea a `logs/api.log` con fecha/hora, zona, código HTTP o `sin_respuesta`, latencia en ms y `OK`/`ERROR`. Nunca registra la clave ni la URL completa. |
 | `api_client.py` | `fetch_weather(zone, config) -> dict`, `WeatherAPIError` | Consulta OpenWeatherMap por nombre de ciudad con timeout y `User-Agent`; devuelve el JSON crudo y convierte los errores HTTP y de red en `WeatherAPIError`. |
 | `normalization.py` | `normalize_weather(payload, zone_name) -> dict`, `NormalizationError` | Convierte la respuesta de OpenWeatherMap al esquema interno: fecha ISO en hora local, viento de m/s a km/h, lluvia ausente como `None` y `source` `openweather`. Campo obligatorio ausente o tipo incorrecto: `NormalizationError` con el campo que falta. |
 | `validations.py` | `validate_date(str) -> bool`, `validate_zone(str, list) -> bool`, `validate_temperature/humidity/wind/rain(valor) -> bool` | Devuelven `True`/`False`, nunca lanzan por un dato inválido. |
@@ -176,6 +177,7 @@ Proyecto-2-app-clim-tica-python/
 │       ├── cli.py             # Interfaz de consola (registro campo a campo)
 │       ├── config.py          # Configuración externa: config.json y .env
 │       ├── gui.py             # Interfaz gráfica Tkinter (mediciones y estadísticas)
+│       ├── logging_config.py  # Log seguro de peticiones HTTP
 │       ├── ingestion.py       # Ingesta automática por zonas con resumen
 │       ├── normalization.py   # Respuesta de la API al esquema interno
 │       ├── stats.py           # Medias por día, semana, mes y año
@@ -195,7 +197,8 @@ Proyecto-2-app-clim-tica-python/
 │   ├── test_ingestion.py
 │   ├── test_normalization.py
 │   ├── test_storage.py
-│   └── test_validations.py
+│   ├── test_validations.py
+│   └── test_logging_config.py
 ├── main.py                    # Lanzador compatible de la consola
 ├── pyproject.toml             # Paquete, entry points y configuración de pytest
 ├── render.yaml                # Despliegue de la web en Render (Gunicorn)
