@@ -92,7 +92,7 @@ La presentación final es el **21 de enero de 2027**. Ese día no se programan f
 
 **Sprint:** Sprint 1
 **Anota:** William
-**Tarjetas en curso hoy:** #29 (cierre de la mejora del registro CLI); siguientes del Sprint 1: #7, #8, #9
+**Tarjetas en curso hoy:** #29, #7, #8 y #10 cerradas hoy; siguiente del Sprint 1: #9
 
 - **Oscar:** ayer: selección de Open-Meteo como API y límites del plan gratuito de OpenWeatherMap documentados en la issue #4, ya cerrada. Realizar terminal puro y una version visual con una libreria para verlo mejor / hoy: revisión y aprobación del PR #34 / bloqueo: ninguno registrado
 - **Luisa:** ayer: opciones post-guardado `1) Registrar otra medición` y `2) Volver al menú principal`, con selección de zona por número, fusionadas en `develop` en el PR #40; también anotó la daily del 21 / hoy: aprobación y fusión del PR #41 en `develop` y cierre sin fusionar del PR #39 / bloqueo: ninguno registrado
@@ -100,13 +100,18 @@ La presentación final es el **21 de enero de 2027**. Ese día no se programan f
 - **Roberto:** ayer: interfaz y apertura del PR #39 (`develop` → `main`) / hoy: el PR #39 quedó cerrado sin fusionar / bloqueo: ninguno registrado
 - **Karen:** ayer: administración de GitHub y del tablero, prueba de APIs, sincronización de `develop` con `main` en el PR #38 y cierre sin fusionar del PR #35 por conflicto en `dailies.md` / hoy: unión de `develop` en la rama del PR #34 y resolución del conflicto en `src/climegreen/cli.py` / bloqueo: ninguno registrado
 
+**Cierre de la tarde:**
+- **Oscar:** PR #43 fusionado en `develop`: variables de entorno documentadas, guías de contribución reforzadas y respuesta de ejemplo de OpenWeatherMap en `tests/fixtures/`.
+- **Luisa:** PR #44 fusionado en `develop` con el cliente API de OpenWeatherMap (`fetch_weather`, timeout, `User-Agent` y errores HTTP controlados) y PR #45 fusionado con el guardado sin duplicados por fecha + zona + fuente (`save_record`, histórico intacto y copia `.bak`). También aprobó y fusionó el PR #46. Issues #8 y #10 cerradas como completadas.
+- **William:** fusionó el PR #43 y abrió el PR #46 de configuración externa, fusionado en `develop` por Luisa: `config.json` con las cinco zonas, cargador en `config.py`, clave desde `.env` con error claro si falta y tests nuevos (`python -m pytest -q`: 41 passed). Issue #7 cerrada como completada y tarjeta en Done.
+- La issue #29 del registro CLI también quedó cerrada como completada.
+
 **Parking lot:**
-- Issue #29: en `develop` ya están la selección de zona por número, la validación campo a campo y las opciones post-guardado, pero en la issue siguen sin marcar los criterios de Oscar (selección de zona) y de Karen (opción post-guardado inválida). Queda verificarlos, marcarlos y decidir el cierre de la issue.
 - No abrir PR de `develop` a `main` sin revisar antes el conflicto de `dailies.md` que ya apareció en el PR #35; el PR #39 también quedó cerrado sin fusionar.
 
 **Acuerdos de hoy:**
 - La mejora del registro de mediciones del menú CLI queda integrada en `develop` con los PR #40 y #41.
-- Siguientes tarjetas del Sprint 1: #7 configuración externa (`config.json` y `.env`), #8 cliente API y #9 normalización de la respuesta de la API.
+- Tarjetas #7, #8 y #10 del Sprint 1 completadas hoy. Siguiente: #9 normalización de la respuesta de la API al esquema interno.
 
 ## Daily — 17-12-2026
 
