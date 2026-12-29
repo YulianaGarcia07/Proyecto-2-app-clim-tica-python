@@ -193,6 +193,7 @@ Proyecto-2-app-clim-tica-python/
 │   ├── test_alerts.py
 │   ├── test_cli.py
 │   ├── test_api_client.py
+│   ├── test_api_normalization_mock.py
 │   ├── test_config.py
 │   ├── test_ingestion.py
 │   ├── test_normalization.py
@@ -521,7 +522,7 @@ que no forman parte de las dependencias de la aplicación.
 
 ## Pruebas unitarias
 
-La batería actual suma **31 tests** (`test_alerts.py`, `test_cli.py`,
+La batería actual suma **66 tests** (`test_alerts.py`, `test_cli.py`,
 `test_storage.py` y `test_validations.py`). Para ejecutarla:
 
 ```bash
